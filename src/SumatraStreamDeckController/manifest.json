@@ -36,6 +36,40 @@
       "UUID": "com.jkommer.sumatra.nextpage"
     },
     {
+      "Icon": "Images/key/first_page",
+      "Name": "First Page",
+      "States": [
+        {
+          "Image": "Images/key/first_page",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Go to the first page",
+      "UUID": "com.jkommer.sumatra.firstpage"
+    },
+    {
+      "Icon": "Images/key/last_page",
+      "Name": "Last Page",
+      "States": [
+        {
+          "Image": "Images/key/last_page",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Go to the last page",
+      "UUID": "com.jkommer.sumatra.lastpage"
+    },
+    {
       "Icon": "Images/key/prev_file",
       "Name": "Previous File",
       "States": [
@@ -102,62 +136,6 @@
       "SupportedInMultiActions": true,
       "Tooltip": "Switch to the next tab",
       "UUID": "com.jkommer.sumatra.nexttab"
-    },
-    {
-      "Icon": "Images/dial/page_dial",
-      "Name": "Page Dial",
-      "Tooltip": "Turn for pages, press and turn for files, press for fullscreen",
-      "Controllers": [
-        "Encoder"
-      ],
-      "Encoder": {
-        "layout": "$B1",
-        "TriggerDescription": {
-          "Rotate": "Previous / next page",
-          "Push": "Fullscreen; hold and turn for previous / next file",
-          "Touch": "Fullscreen"
-        }
-      },
-      "States": [
-        {
-          "Image": "Images/dial/page_dial"
-        }
-      ],
-      "UUID": "com.jkommer.sumatra.pagedial"
-    },
-    {
-      "Icon": "Images/key/first_page",
-      "Name": "First Page",
-      "States": [
-        {
-          "Image": "Images/key/first_page",
-          "TitleAlignment": "bottom",
-          "FontSize": 12
-        }
-      ],
-      "Controllers": [
-        "Keypad"
-      ],
-      "SupportedInMultiActions": true,
-      "Tooltip": "Go to the first page",
-      "UUID": "com.jkommer.sumatra.firstpage"
-    },
-    {
-      "Icon": "Images/key/last_page",
-      "Name": "Last Page",
-      "States": [
-        {
-          "Image": "Images/key/last_page",
-          "TitleAlignment": "bottom",
-          "FontSize": 12
-        }
-      ],
-      "Controllers": [
-        "Keypad"
-      ],
-      "SupportedInMultiActions": true,
-      "Tooltip": "Go to the last page",
-      "UUID": "com.jkommer.sumatra.lastpage"
     },
     {
       "Icon": "Images/key/single_page_view",
@@ -281,9 +259,32 @@
       "PropertyInspectorPath": "PropertyInspectors/CustomCommand.html"
     },
     {
+      "Icon": "Images/dial/page_dial",
+      "Name": "Page Dial",
+      "Tooltip": "Turn for pages, hold and turn for files, press for fullscreen (or another press action)",
+      "Controllers": [
+        "Encoder"
+      ],
+      "Encoder": {
+        "layout": "$B1",
+        "TriggerDescription": {
+          "Rotate": "Previous / next page",
+          "Push": "Press action (fullscreen); hold and turn for previous / next file",
+          "Touch": "Press action (fullscreen)"
+        }
+      },
+      "States": [
+        {
+          "Image": "Images/dial/page_dial"
+        }
+      ],
+      "UUID": "com.jkommer.sumatra.pagedial",
+      "PropertyInspectorPath": "PropertyInspectors/PageDial.html"
+    },
+    {
       "Icon": "Images/dial/zoom_dial",
       "Name": "Zoom Dial",
-      "Tooltip": "Turn to zoom, press to fit the page",
+      "Tooltip": "Turn to zoom, press to fit the page (or another press action)",
       "Controllers": [
         "Encoder"
       ],
@@ -291,8 +292,8 @@
         "layout": "$A1",
         "TriggerDescription": {
           "Rotate": "Zoom out / in",
-          "Push": "Fit page",
-          "Touch": "Fit page"
+          "Push": "Press action (fit page)",
+          "Touch": "Press action (fit page)"
         }
       },
       "States": [
@@ -300,12 +301,14 @@
           "Image": "Images/dial/zoom_dial"
         }
       ],
-      "UUID": "com.jkommer.sumatra.zoomdial"
+      "UUID": "com.jkommer.sumatra.zoomdial",
+      "PropertyInspectorPath": "PropertyInspectors/ZoomDial.html"
     }
   ],
   "UUID": "com.jkommer.sumatra",
   "Author": "jkommer",
-  "Description": "A Stream Deck plugin to control SumatraPDF",
+  "Description": "Control SumatraPDF from your Stream Deck: turn pages, switch files and tabs, change the page layout and zoom, with dials that show the current page and zoom.",
+  "URL": "https://github.com/jkommer/SumatraStreamDeckController",
   "Name": "SumatraPDF",
   "Icon": "Images/plugin/sumatra",
   "Version": "0.1.0.0",

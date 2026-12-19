@@ -154,6 +154,45 @@ public class TickPumpTests
         _client.Executed.ShouldBeEmpty();
     }
 
+    [Fact]
+    public void MaxPending_CanBeRaisedWhileInUse()
+    {
+        var pump = CreatePump(maxPending: 2);
+        pump.MaxPending = 5;
+
+        pump.Add(9);
+        CompleteAll();
+
+        // Capped at five steps (one of them sent at once), not the two it was created with.
+        _client.Executed.Count.ShouldBe(5);
+    }
+
+    [Fact]
+    public void MaxPending_LoweredBelowWhatIsWaiting_TrimsOnTheNextTick()
+    {
+        var pump = CreatePump(maxPending: 10);
+        pump.Add(8);
+
+        pump.MaxPending = 2;
+        pump.Add(1);
+        CompleteAll();
+
+        // One sent at once; the seven still waiting, plus the new tick, are trimmed to two.
+        _client.Executed.Count.ShouldBe(3);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-3)]
+    public void MaxPending_IsAtLeastOne(int value)
+    {
+        var pump = CreatePump(maxPending: value);
+        pump.MaxPending.ShouldBe(1);
+
+        pump.MaxPending = value;
+        pump.MaxPending.ShouldBe(1);
+    }
+
     private TickPump CreatePump(int maxPending) => new(_client, Forward, Backward, maxPending, () =>
     {
         _failures++;

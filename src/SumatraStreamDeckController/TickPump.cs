@@ -6,26 +6,38 @@ namespace SumatraStreamDeckController;
 /// Turns dial ticks into one-step SumatraPDF commands, one at a time.
 /// <para>
 /// Only one command from a pump is ever in flight. Ticks that arrive meanwhile are added to a pending count, so
-/// turning back cancels steps not yet sent, and the count is capped at <paramref name="maxPending"/> so a fast spin
+/// turning back cancels steps not yet sent, and the count is capped at <see cref="MaxPending"/> so a fast spin
 /// against a slow SumatraPDF can't keep it turning pages long after the dial stopped.
 /// </para>
 /// </summary>
 /// <param name="client">Where the commands go.</param>
 /// <param name="forward">Command for one clockwise step.</param>
 /// <param name="backward">Command for one anticlockwise step.</param>
-/// <param name="maxPending">Most steps that can wait in either direction.</param>
+/// <param name="maxPending">Most steps that can wait in either direction, until <see cref="MaxPending"/> changes it.</param>
 /// <param name="onFailure">Called when a command fails; the steps still pending are dropped.</param>
 public sealed class TickPump(ISumatraClient client, string forward, string backward, int maxPending, Func<Task> onFailure)
 {
     private readonly Lock _lock = new();
+    private int _maxPending = Math.Max(1, maxPending);
     private int _pending;
     private bool _running;
+
+    /// <summary>
+    /// Most steps that can wait in either direction (at least 1). A dial's settings can change it while it is in use;
+    /// steps already pending above a lowered limit are trimmed by the next tick.
+    /// </summary>
+    public int MaxPending
+    {
+        get => Volatile.Read(ref _maxPending);
+        set => Volatile.Write(ref _maxPending, Math.Max(1, value));
+    }
 
     public void Add(int ticks)
     {
         lock (_lock)
         {
-            _pending = Math.Clamp(_pending + ticks, -maxPending, maxPending);
+            var max = MaxPending;
+            _pending = Math.Clamp(_pending + ticks, -max, max);
             if (_running || _pending == 0)
             {
                 return;

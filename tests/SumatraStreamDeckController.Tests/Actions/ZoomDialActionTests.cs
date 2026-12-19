@@ -1,3 +1,4 @@
+using Newtonsoft.Json.Linq;
 using Shouldly;
 using SumatraStreamDeckController.Actions;
 
@@ -74,5 +75,56 @@ public class ZoomDialActionTests
         _connection.Feedback.Select(f => f["value"]).ShouldBe(["150%"]);
     }
 
-    private ZoomDialAction CreateAction() => new(_connection, TestPayloads.Initial(), _client, _states);
+    [Theory]
+    [InlineData("fitwidth", "[CmdZoomFitWidth]")]
+    [InlineData("fitcontent", "[CmdZoomFitContent]")]
+    [InlineData("fitpage", "[CmdZoomFitPage]")]
+    [InlineData("unknown", "[CmdZoomFitPage]")]
+    public void PressAction_FromTheSettings_IsRunOnPressAndTap(string value, string command)
+    {
+        using var action = CreateAction(new JObject { ["pressAction"] = value });
+
+        action.DialDown(null!);
+        action.TouchPress(null!);
+
+        _client.Executed.ShouldBe([command, command]);
+    }
+
+    [Fact]
+    public void PressActionNothing_SendsNothing_AndShowsNoAlert()
+    {
+        using var action = CreateAction(new JObject { ["pressAction"] = "none" });
+
+        action.DialDown(null!);
+        action.TouchPress(null!);
+
+        _client.Executed.ShouldBeEmpty();
+        _connection.Alerts.ShouldBe(0);
+    }
+
+    [Fact]
+    public void StepLimit_FromTheSettings_CapsAFastSpin_AndCanBeChanged()
+    {
+        _client.HoldCommands = true;
+        using var action = CreateAction(new JObject { ["maxSteps"] = "2" });
+
+        action.DialRotate(TestPayloads.Rotate(10));
+        CompleteAll();
+        _client.Executed.Count.ShouldBe(2);
+
+        action.ReceivedSettings(TestPayloads.Settings(new JObject { ["maxSteps"] = "6" }));
+        action.DialRotate(TestPayloads.Rotate(-10));
+        CompleteAll();
+        _client.Executed.Count(c => c == ZoomDialAction.ZoomOut).ShouldBe(6);
+    }
+
+    private void CompleteAll()
+    {
+        while (_client.InFlight > 0)
+        {
+            _client.Complete();
+        }
+    }
+
+    private ZoomDialAction CreateAction(JObject? settings = null) => new(_connection, TestPayloads.Initial(settings), _client, _states);
 }

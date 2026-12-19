@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head lang="en">
+    <meta charset="utf-8" />
+    <script src="sdpi-components.js"></script>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <sdpi-item label="Press">
+        <sdpi-select setting="pressAction" default="fitpage">
+            <option value="fitpage">Fit page</option>
+            <option value="fitwidth">Fit width</option>
+            <option value="fitcontent">Fit content</option>
+            <option value="none">Nothing</option>
+        </sdpi-select>
+    </sdpi-item>
+    <sdpi-item label="Steps ahead">
+        <sdpi-textfield setting="maxSteps" placeholder="4" pattern="\d*"></sdpi-textfield>
+    </sdpi-item>
+    <details>
+        <summary>About these settings</summary>
+        <p><b>Press</b> is what pressing the dial or tapping the touch strip does.</p>
+        <p><b>Steps ahead</b> is the most zoom steps a fast spin can queue up while SumatraPDF is still redrawing the page, so it doesn't keep zooming long after the dial stopped: 1 to 20, default 4. Empty or invalid values use the default.</p>
+    </details>
+</body>
+</html>

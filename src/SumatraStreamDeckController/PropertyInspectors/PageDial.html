@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head lang="en">
+    <meta charset="utf-8" />
+    <script src="sdpi-components.js"></script>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <sdpi-item label="Press">
+        <sdpi-select setting="pressAction" default="fullscreen">
+            <option value="fullscreen">Toggle fullscreen</option>
+            <option value="presentation">Toggle presentation mode</option>
+            <option value="firstpage">Go to the first page</option>
+            <option value="none">Nothing</option>
+        </sdpi-select>
+    </sdpi-item>
+    <sdpi-item label="Pages ahead">
+        <sdpi-textfield setting="maxPages" placeholder="10" pattern="\d*"></sdpi-textfield>
+    </sdpi-item>
+    <sdpi-item label="Files ahead">
+        <sdpi-textfield setting="maxFiles" placeholder="2" pattern="\d*"></sdpi-textfield>
+    </sdpi-item>
+    <details>
+        <summary>About these settings</summary>
+        <p><b>Press</b> is what pressing the dial without turning it, or tapping the touch strip, does. Pressing and turning always switches files.</p>
+        <p><b>Pages ahead</b> and <b>Files ahead</b> are the most steps a fast spin can queue up while SumatraPDF is still busy with the last one, so it doesn't keep turning long after the dial stopped. Pages: 1 to 50, default 10. Files: 1 to 10, default 2. Empty or invalid values use the default.</p>
+    </details>
+</body>
+</html>

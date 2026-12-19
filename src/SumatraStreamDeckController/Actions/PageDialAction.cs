@@ -1,12 +1,14 @@
 using System.Globalization;
 using BarRaider.SdTools;
 using BarRaider.SdTools.Payloads;
+using Newtonsoft.Json.Linq;
 
 namespace SumatraStreamDeckController.Actions;
 
 /// <summary>
-/// A dial for reading: turn for pages, press and turn for files, press (without turning) or tap for fullscreen.
-/// The touch strip shows the current file, the page and a bar for how far through the file it is.
+/// A dial for reading: turn for pages, press and turn for files, press (without turning) or tap for the press action
+/// (fullscreen unless the settings choose another). The touch strip shows the current file, the page and a bar for
+/// how far through the file it is.
 /// </summary>
 [PluginActionId("com.jkommer.sumatra.pagedial")]
 public class PageDialAction : EncoderBase
@@ -15,7 +17,23 @@ public class PageDialAction : EncoderBase
     internal const string PreviousPage = "[CmdGoToPrevPage]";
     internal const string NextFile = "[CmdOpenNextFileInFolder]";
     internal const string PreviousFile = "[CmdOpenPrevFileInFolder]";
-    internal const string PressCommand = "[CmdToggleFullscreen]";
+    internal const string DefaultPressCommand = "[CmdToggleFullscreen]";
+
+    internal const string MaxPagesKey = "maxPages";
+    internal const string MaxFilesKey = "maxFiles";
+    internal const int DefaultMaxPages = 10;
+    // Opening a file is slow and moving past several by accident is annoying, so allow little backlog by default.
+    internal const int DefaultMaxFiles = 2;
+    internal const int MaxPagesLimit = 50;
+    internal const int MaxFilesLimit = 10;
+
+    /// <summary>The press actions the property inspector offers, by their setting value.</summary>
+    private static readonly IReadOnlyDictionary<string, string> _pressChoices = new Dictionary<string, string>
+    {
+        ["fullscreen"] = DefaultPressCommand,
+        ["presentation"] = "[CmdTogglePresentationMode]",
+        ["firstpage"] = "[CmdGoToFirstPage]",
+    };
 
     /// <summary>Longest file name shown; the touch strip clips longer ones without any sign.</summary>
     private const int MaxTitleLength = 18;
@@ -26,8 +44,11 @@ public class PageDialAction : EncoderBase
     private readonly ShownValue<(string Title, string Value, string Indicator)> _feedback;
     private readonly IDisposable _subscription;
 
+    /// <summary>The press action's command, or null when the settings say to do nothing.</summary>
+    private volatile string? _pressCommand = DefaultPressCommand;
+
     /// <summary>
-    /// Set when the dial is turned while held, so letting go doesn't also toggle fullscreen. Stream Deck sends the
+    /// Set when the dial is turned while held, so letting go doesn't also run the press action. Stream Deck sends the
     /// press first and can't know a turn will follow, which is why the press command waits for the release.
     /// </summary>
     private volatile bool _turnedWhilePressed;
@@ -45,9 +66,9 @@ public class PageDialAction : EncoderBase
         : base(connection, payload)
     {
         _client = client;
-        _pages = new(client, NextPage, PreviousPage, maxPending: 10, ShowAlertAsync);
-        // Opening a file is slow and moving past several by accident is annoying, so allow little backlog.
-        _files = new(client, NextFile, PreviousFile, maxPending: 2, ShowAlertAsync);
+        _pages = new(client, NextPage, PreviousPage, DefaultMaxPages, ShowAlertAsync);
+        _files = new(client, NextFile, PreviousFile, DefaultMaxFiles, ShowAlertAsync);
+        ApplySettings(payload.Settings);
         _feedback = new(feedback => Connection.SetFeedbackAsync(new Dictionary<string, string>
         {
             ["title"] = feedback.Title,
@@ -84,7 +105,16 @@ public class PageDialAction : EncoderBase
 
     public override void TouchPress(TouchpadPressPayload payload) => _ = SendPressAsync();
 
-    private Task SendPressAsync() => Connection.SendToSumatraAsync(_client, PressCommand, nameof(PageDialAction));
+    /// <summary>Runs the press action; does nothing (and shows no alert) when the settings turn it off.</summary>
+    private Task SendPressAsync()
+        => _pressCommand is { } command ? Connection.SendToSumatraAsync(_client, command, nameof(PageDialAction)) : Task.CompletedTask;
+
+    private void ApplySettings(JObject? settings)
+    {
+        _pressCommand = DialSettings.PressCommand(settings, _pressChoices, DefaultPressCommand);
+        _pages.MaxPending = DialSettings.Limit(settings, MaxPagesKey, DefaultMaxPages, MaxPagesLimit);
+        _files.MaxPending = DialSettings.Limit(settings, MaxFilesKey, DefaultMaxFiles, MaxFilesLimit);
+    }
 
     private Task ShowAlertAsync() => Connection.TryShowAlertAsync(nameof(PageDialAction));
 
@@ -102,7 +132,7 @@ public class PageDialAction : EncoderBase
 
     private static string Shorten(string text) => text.Length <= MaxTitleLength ? text : text[..(MaxTitleLength - 1)] + "…";
 
-    public override void ReceivedSettings(ReceivedSettingsPayload payload) { }
+    public override void ReceivedSettings(ReceivedSettingsPayload payload) => ApplySettings(payload.Settings);
     public override void ReceivedGlobalSettings(ReceivedGlobalSettingsPayload payload) { }
     public override void OnTick() { }
     public override void Dispose() => _subscription.Dispose();

@@ -1,3 +1,4 @@
+using Newtonsoft.Json.Linq;
 using Shouldly;
 using SumatraStreamDeckController.Actions;
 
@@ -29,7 +30,7 @@ public class PageDialActionTests
         _client.Executed.ShouldBeEmpty();
 
         action.DialUp(null!);
-        _client.Executed.ShouldBe([PageDialAction.PressCommand]);
+        _client.Executed.ShouldBe([PageDialAction.DefaultPressCommand]);
     }
 
     [Fact]
@@ -56,7 +57,7 @@ public class PageDialActionTests
         action.DialDown(null!);
         action.DialUp(null!);
 
-        _client.Executed.ShouldBe([PageDialAction.NextFile, PageDialAction.PressCommand]);
+        _client.Executed.ShouldBe([PageDialAction.NextFile, PageDialAction.DefaultPressCommand]);
     }
 
     [Fact]
@@ -84,7 +85,7 @@ public class PageDialActionTests
 
         action.TouchPress(null!);
 
-        _client.Executed.ShouldBe([PageDialAction.PressCommand]);
+        _client.Executed.ShouldBe([PageDialAction.DefaultPressCommand]);
     }
 
     [Fact]
@@ -176,5 +177,92 @@ public class PageDialActionTests
         _states.Subscribers.ShouldBe(0);
     }
 
-    private PageDialAction CreateAction() => new(_connection, TestPayloads.Initial(), _client, _states);
+    [Fact]
+    public void PressAction_FromTheSettings_IsRunOnPressAndTap()
+    {
+        using var action = CreateAction(new JObject { ["pressAction"] = "presentation" });
+
+        action.DialDown(null!);
+        action.DialUp(null!);
+        action.TouchPress(null!);
+
+        _client.Executed.ShouldBe(["[CmdTogglePresentationMode]", "[CmdTogglePresentationMode]"]);
+    }
+
+    [Fact]
+    public void PressActionNothing_SendsNothing_AndShowsNoAlert()
+    {
+        using var action = CreateAction(new JObject { ["pressAction"] = "none" });
+
+        action.DialDown(null!);
+        action.DialUp(null!);
+        action.TouchPress(null!);
+
+        _client.Executed.ShouldBeEmpty();
+        _connection.Alerts.ShouldBe(0);
+    }
+
+    [Fact]
+    public void PressAction_ChangedInTheSettings_AppliesAtOnce()
+    {
+        using var action = CreateAction();
+
+        action.ReceivedSettings(TestPayloads.Settings(new JObject { ["pressAction"] = "firstpage" }));
+        action.TouchPress(null!);
+
+        _client.Executed.ShouldBe(["[CmdGoToFirstPage]"]);
+    }
+
+    [Fact]
+    public void PageAndFileLimits_FromTheSettings_CapAFastSpin()
+    {
+        _client.HoldCommands = true;
+        using var action = CreateAction(new JObject { ["maxPages"] = "3", ["maxFiles"] = "1" });
+
+        action.DialRotate(TestPayloads.Rotate(20));
+        CompleteAll();
+        action.DialRotate(TestPayloads.Rotate(5, pressed: true));
+        CompleteAll();
+
+        _client.Executed.Count(c => c == PageDialAction.NextPage).ShouldBe(3);
+        _client.Executed.Count(c => c == PageDialAction.NextFile).ShouldBe(1);
+    }
+
+    [Fact]
+    public void PageLimit_ChangedInTheSettings_AppliesToTheNextTurn()
+    {
+        _client.HoldCommands = true;
+        using var action = CreateAction();
+
+        action.ReceivedSettings(TestPayloads.Settings(new JObject { ["maxPages"] = "4" }));
+        action.DialRotate(TestPayloads.Rotate(20));
+        CompleteAll();
+
+        _client.Executed.Count.ShouldBe(4);
+    }
+
+    [Fact]
+    public void Limits_Default_ToTenPagesAndTwoFiles()
+    {
+        _client.HoldCommands = true;
+        using var action = CreateAction(new JObject { ["maxPages"] = "999", ["maxFiles"] = "" });
+
+        action.DialRotate(TestPayloads.Rotate(50));
+        CompleteAll();
+        action.DialRotate(TestPayloads.Rotate(50, pressed: true));
+        CompleteAll();
+
+        _client.Executed.Count(c => c == PageDialAction.NextPage).ShouldBe(PageDialAction.DefaultMaxPages);
+        _client.Executed.Count(c => c == PageDialAction.NextFile).ShouldBe(PageDialAction.DefaultMaxFiles);
+    }
+
+    private void CompleteAll()
+    {
+        while (_client.InFlight > 0)
+        {
+            _client.Complete();
+        }
+    }
+
+    private PageDialAction CreateAction(JObject? settings = null) => new(_connection, TestPayloads.Initial(settings), _client, _states);
 }
