@@ -11,7 +11,6 @@ public abstract class SumatraKeyAction : KeypadBase
     {
     }
 
-    /// <summary>For tests: as the other constructor, but sending to <paramref name="client"/> instead of the shared <see cref="SumatraDdeClient.Instance"/>.</summary>
     private protected SumatraKeyAction(ISDConnection connection, InitialPayload payload, ISumatraClient client)
         : base(connection, payload)
         => Client = client;
@@ -23,7 +22,6 @@ public abstract class SumatraKeyAction : KeypadBase
 
     public override void KeyPressed(KeyPayload payload) => _ = Connection.SendToSumatraAsync(Client, Command, GetType().Name);
 
-    /// <summary>Called when the user changes the key's settings; the constructor gets the saved ones from its payload.</summary>
     protected virtual void OnSettingsChanged(JObject? settings) { }
 
     public sealed override void ReceivedSettings(ReceivedSettingsPayload payload) => OnSettingsChanged(payload.Settings);

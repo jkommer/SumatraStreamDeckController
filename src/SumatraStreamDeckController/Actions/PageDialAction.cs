@@ -6,9 +6,9 @@ using Newtonsoft.Json.Linq;
 namespace SumatraStreamDeckController.Actions;
 
 /// <summary>
-/// A dial for reading: turn for pages, press and turn for files, press (without turning) or tap for the press action
-/// (fullscreen unless the settings choose another). The touch strip shows the current file, the page and a bar for
-/// how far through the file it is.
+/// A dial for reading. Turning it changes the page, and turning it while pressed changes the file. Pressing it without
+/// turning, or tapping the touch strip, runs the press action (fullscreen by default). The touch strip shows the
+/// current file, the page and a bar for how far through the file it is.
 /// </summary>
 [PluginActionId("com.jkommer.sumatra.pagedial")]
 public class PageDialAction : EncoderBase
@@ -41,7 +41,6 @@ public class PageDialAction : EncoderBase
     private readonly ISumatraClient _client;
     private readonly TickPump _pages;
     private readonly TickPump _files;
-    private readonly ShownValue<(string Title, string Value, string Indicator)> _feedback;
     private readonly IDisposable _subscription;
 
     /// <summary>The press action's command, or null when the settings say to do nothing.</summary>
@@ -69,13 +68,15 @@ public class PageDialAction : EncoderBase
         _pages = new(client, NextPage, PreviousPage, DefaultMaxPages, ShowAlertAsync);
         _files = new(client, NextFile, PreviousFile, DefaultMaxFiles, ShowAlertAsync);
         ApplySettings(payload.Settings);
-        _feedback = new(feedback => Connection.SetFeedbackAsync(new Dictionary<string, string>
+
+        ShownValue<(string Title, string Value, string Indicator)> feedback = new(values => Connection.SetFeedbackAsync(new Dictionary<string, string>
         {
-            ["title"] = feedback.Title,
-            ["value"] = feedback.Value,
-            ["indicator"] = feedback.Indicator,
+            ["title"] = values.Title,
+            ["value"] = values.Value,
+            ["indicator"] = values.Indicator,
         }), $"{nameof(PageDialAction)}: SetFeedback");
-        _subscription = states.Subscribe(state => _feedback.ShowAsync(CreateFeedback(state)));
+
+        _subscription = states.Subscribe(state => feedback.ShowAsync(CreateFeedback(state)));
     }
 
     public override void DialRotate(DialRotatePayload payload)
@@ -106,8 +107,7 @@ public class PageDialAction : EncoderBase
     public override void TouchPress(TouchpadPressPayload payload) => _ = SendPressAsync();
 
     /// <summary>Runs the press action; does nothing (and shows no alert) when the settings turn it off.</summary>
-    private Task SendPressAsync()
-        => _pressCommand is { } command ? Connection.SendToSumatraAsync(_client, command, nameof(PageDialAction)) : Task.CompletedTask;
+    private Task SendPressAsync() => _pressCommand is { } command ? Connection.SendToSumatraAsync(_client, command, nameof(PageDialAction)) : Task.CompletedTask;
 
     private void ApplySettings(JObject? settings)
     {

@@ -6,8 +6,8 @@ using Newtonsoft.Json.Linq;
 namespace SumatraStreamDeckController.Actions;
 
 /// <summary>
-/// A dial for zoom: turn to zoom in or out, press or tap for the press action (fit the page to the window unless the
-/// settings choose another). The touch strip shows the zoom (SumatraPDF 3.7+; older versions can't report it).
+/// A dial for zoom. Turning it zooms in or out. Pressing it, or tapping the touch strip, runs the press action (fit the
+/// page to the window by default). The touch strip shows the zoom (SumatraPDF 3.7+; older versions can't report it).
 /// </summary>
 [PluginActionId("com.jkommer.sumatra.zoomdial")]
 public class ZoomDialAction : EncoderBase
@@ -31,7 +31,6 @@ public class ZoomDialAction : EncoderBase
 
     private readonly ISumatraClient _client;
     private readonly TickPump _zoom;
-    private readonly ShownValue<string> _feedback;
     private readonly IDisposable _subscription;
 
     /// <summary>The press action's command, or null when the settings say to do nothing.</summary>
@@ -42,23 +41,22 @@ public class ZoomDialAction : EncoderBase
     {
     }
 
-    /// <summary>
-    /// For tests: as the other constructor, but sending to <paramref name="client"/> and showing the state from
-    /// <paramref name="states"/> instead of the shared <see cref="SumatraDdeClient.Instance"/> and <see cref="SumatraStatePoller.Instance"/>.
-    /// </summary>
     internal ZoomDialAction(ISDConnection connection, InitialPayload payload, ISumatraClient client, ISumatraStateSource states)
         : base(connection, payload)
     {
         _client = client;
         _zoom = new(client, ZoomIn, ZoomOut, DefaultMaxSteps, () => Connection.TryShowAlertAsync(nameof(ZoomDialAction)));
+
         ApplySettings(payload.Settings);
-        _feedback = new(zoom => Connection.SetFeedbackAsync(new Dictionary<string, string>
+
+        ShownValue<string> feedback = new(zoom => Connection.SetFeedbackAsync(new Dictionary<string, string>
         {
             ["title"] = "Zoom",
             ["value"] = zoom,
         }), $"{nameof(ZoomDialAction)}: SetFeedback");
+
         // Only the zoom is shown, so a turned page doesn't send the same feedback again.
-        _subscription = states.Subscribe(state => _feedback.ShowAsync(Describe(state.Zoom)));
+        _subscription = states.Subscribe(state => feedback.ShowAsync(Describe(state.Zoom)));
     }
 
     public override void DialRotate(DialRotatePayload payload) => _zoom.Add(payload.Ticks);
@@ -66,8 +64,7 @@ public class ZoomDialAction : EncoderBase
     public override void TouchPress(TouchpadPressPayload payload) => _ = SendPressAsync();
 
     /// <summary>Runs the press action; does nothing (and shows no alert) when the settings turn it off.</summary>
-    private Task SendPressAsync()
-        => _pressCommand is { } command ? Connection.SendToSumatraAsync(_client, command, nameof(ZoomDialAction)) : Task.CompletedTask;
+    private Task SendPressAsync() => _pressCommand is { } command ? Connection.SendToSumatraAsync(_client, command, nameof(ZoomDialAction)) : Task.CompletedTask;
 
     private void ApplySettings(JObject? settings)
     {

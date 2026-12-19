@@ -108,8 +108,8 @@ page 1.
 **I have several SumatraPDF windows open. Which one is controlled?** The plugin connects to one of them, usually
 the one in front at the time, and stays with that window while the connection holds, even when another window is
 brought to the front; the dials show that same window. On SumatraPDF 3.7 or later the connection normally holds all
-the time. On older versions the plugin may switch to the window in front up to once a minute (see below). It also
-reconnects after SumatraPDF is closed or restarted.
+the time. On older versions the plugin may switch to the window in front as often as every 15 seconds (see below). It
+also reconnects after SumatraPDF is closed or restarted.
 
 **A key press takes a long time when another program has stopped responding.** Connecting over DDE asks every
 window on the desktop, so a program that hangs can hold it up. The plugin connects as rarely as it can: it keeps its
@@ -126,8 +126,8 @@ e.g. in fullscreen). That gives the Page Dial its display, but not the zoom or t
 value, and the page-layout keys all keep their normal image.
 
 An older SumatraPDF also drops the DDE connection when it is asked for its state. The plugin therefore asks a window
-that didn't answer only once a minute, and the next command reconnects, to whichever SumatraPDF window is in front at
-that moment.
+that didn't answer only every 15 seconds, and the next command reconnects, to whichever SumatraPDF window is in front
+at that moment.
 
 ## How the displays are kept up to date
 

@@ -1,8 +1,7 @@
 namespace SumatraStreamDeckController;
 
 /// <summary>
-/// What the actions and the state reader need from SumatraPDF's DDE interface. <see cref="SumatraDdeClient"/> is the
-/// real one; tests use a fake, so they need neither SumatraPDF nor DDE.
+/// What the actions and the state reader need from SumatraPDF's DDE interface. 
 /// </summary>
 public interface ISumatraClient
 {
@@ -10,10 +9,9 @@ public interface ISumatraClient
     event Action? CommandExecuted;
 
     /// <summary>
-    /// The SumatraPDF frame window (<c>SUMATRA_PDF_FRAME</c>) that DDE last talked to, or zero if it hasn't talked to
-    /// one yet or couldn't tell which one the last conversation reached. It is the window the commands went to, which
-    /// with several SumatraPDF windows open needn't be the topmost one. It may have been closed since: check before
-    /// using it.
+    /// The SumatraPDF frame window (<c>SUMATRA_PDF_FRAME</c>) DDE last connected to, or zero if there hasn't been one or
+    /// it is unknown. With several SumatraPDF windows open, this isn't necessarily the topmost one. The window may have
+    /// been closed since, so check before using it.
     /// </summary>
     IntPtr ConnectedWindow { get; }
 

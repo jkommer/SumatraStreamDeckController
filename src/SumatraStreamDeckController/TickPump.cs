@@ -18,7 +18,6 @@ namespace SumatraStreamDeckController;
 public sealed class TickPump(ISumatraClient client, string forward, string backward, int maxPending, Func<Task> onFailure)
 {
     private readonly Lock _lock = new();
-    private int _maxPending = Math.Max(1, maxPending);
     private int _pending;
     private bool _running;
 
@@ -28,9 +27,9 @@ public sealed class TickPump(ISumatraClient client, string forward, string backw
     /// </summary>
     public int MaxPending
     {
-        get => Volatile.Read(ref _maxPending);
-        set => Volatile.Write(ref _maxPending, Math.Max(1, value));
-    }
+        get => Volatile.Read(ref field);
+        set => Volatile.Write(ref field, Math.Max(1, value));
+    } = Math.Max(1, maxPending);
 
     public void Add(int ticks)
     {
@@ -38,6 +37,7 @@ public sealed class TickPump(ISumatraClient client, string forward, string backw
         {
             var max = MaxPending;
             _pending = Math.Clamp(_pending + ticks, -max, max);
+
             if (_running || _pending == 0)
             {
                 return;
@@ -65,6 +65,7 @@ public sealed class TickPump(ISumatraClient client, string forward, string backw
             while (true)
             {
                 int step;
+
                 lock (_lock)
                 {
                     if (_pending == 0)
@@ -77,12 +78,14 @@ public sealed class TickPump(ISumatraClient client, string forward, string backw
                     _pending -= step;
                 }
 
-                if (!await client.ExecuteAsync(step > 0 ? forward : backward))
+                if (await client.ExecuteAsync(step > 0 ? forward : backward))
                 {
-                    Stop();
-                    await onFailure();
-                    return;
+                    continue;
                 }
+
+                Stop();
+                await onFailure();
+                return;
             }
         }
         catch (Exception ex)

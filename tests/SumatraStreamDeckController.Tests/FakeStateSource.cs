@@ -7,10 +7,10 @@ internal sealed class FakeStateSource : ISumatraStateSource
 
     public int Subscribers => _subscribers.Count;
 
-    public IDisposable Subscribe(Func<SumatraState, Task<bool>> show)
+    public IDisposable Subscribe(Func<SumatraState, Task<bool>> handler)
     {
-        _subscribers.Add(show);
-        return new Release(() => _subscribers.Remove(show));
+        _subscribers.Add(handler);
+        return new Release(() => _subscribers.Remove(handler));
     }
 
     /// <summary>Hands <paramref name="state"/> to every subscriber; returns whether each of them showed it.</summary>

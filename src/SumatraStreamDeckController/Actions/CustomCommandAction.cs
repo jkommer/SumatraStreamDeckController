@@ -15,7 +15,6 @@ public class CustomCommandAction : SumatraKeyAction
     {
     }
 
-    /// <summary>For tests: as the other constructor, but sending to <paramref name="client"/> instead of the shared <see cref="SumatraDdeClient.Instance"/>.</summary>
     internal CustomCommandAction(ISDConnection connection, InitialPayload payload, ISumatraClient client)
         : base(connection, payload, client)
         => _command = Normalize(payload.Settings);
@@ -31,6 +30,7 @@ public class CustomCommandAction : SumatraKeyAction
     internal static string? Normalize(JObject? settings)
     {
         var text = settings?[CommandKey]?.Value<string>()?.Trim();
+
         if (string.IsNullOrEmpty(text))
         {
             return null;

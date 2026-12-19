@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
-    <!-- The plugin is Windows only (see manifest.json); a fixed RID keeps the other platforms' native libraries out of the package. -->
+    <!-- The plugin is Windows only (see manifest.json); a fixed RID keeps the other platforms' native libraries out of the build output. -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
   </PropertyGroup>
 

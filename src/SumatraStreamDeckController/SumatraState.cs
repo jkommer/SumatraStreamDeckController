@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace SumatraStreamDeckController;
 
-/// <summary>Which two-page arrangement, if any, SumatraPDF is showing; continuous or not.</summary>
+/// <summary>SumatraPDF's page layout. Continuous and non-continuous versions count as the same layout.</summary>
 public enum SumatraLayout
 {
     SinglePage,
@@ -11,8 +11,8 @@ public enum SumatraLayout
 }
 
 /// <summary>
-/// What SumatraPDF is showing. <see cref="None"/> when it isn't running or has no document open. On SumatraPDF before
-/// 3.7 only the file name and page are known (read from its window), and <see cref="Layout"/> and <see cref="Zoom"/> are null.
+/// What SumatraPDF is showing. <see cref="None"/> when it isn't running or has no document open.
+/// On SumatraPDF before 3.7 only the file name and page are known (read from its window), and <see cref="Layout"/> and <see cref="Zoom"/> are null.
 /// </summary>
 /// <param name="FileName">The current document's file name, without extension.</param>
 /// <param name="Page">The page as SumatraPDF shows it: usually the page number, or a page label for documents that have them.</param>
@@ -35,9 +35,11 @@ public readonly record struct SumatraState(string FileName, string Page, int Pag
     public static SumatraState ParseFileState(string reply)
     {
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
         foreach (var line in reply.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var colon = line.IndexOf(':');
+
             if (colon > 0)
             {
                 values[line[..colon].Trim()] = line[(colon + 1)..].Trim();
@@ -50,6 +52,7 @@ public readonly record struct SumatraState(string FileName, string Page, int Pag
         }
 
         var page = values.GetValueOrDefault("page", "");
+
         return new(
             FileName: Path.GetFileNameWithoutExtension(path),
             Page: page,

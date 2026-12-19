@@ -7,9 +7,7 @@ namespace SumatraStreamDeckController;
 /// </summary>
 public sealed class SumatraStateReader : ISumatraStateReader
 {
-    /// <summary>Created on first use, so that touching the type (as tests do) doesn't start the DDE client.</summary>
-    private static readonly Lazy<SumatraStateReader> _instance =
-        new(() => new(SumatraDdeClient.Instance, DesktopSumatraWindows.Instance, TimeProvider.System));
+    private static readonly Lazy<SumatraStateReader> _instance = new(() => new(SumatraDdeClient.Instance, DesktopSumatraWindows.Instance, TimeProvider.System));
 
     public static SumatraStateReader Instance => _instance.Value;
 
@@ -18,7 +16,7 @@ public sealed class SumatraStateReader : ISumatraStateReader
     /// only busy. Each unanswered request costs the conversation (see <see cref="SumatraDdeClient"/>), so a SumatraPDF
     /// before 3.7 must not be asked on every poll.
     /// </summary>
-    private static readonly TimeSpan _retryRequestsAfter = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan _retryRequestsAfter = TimeSpan.FromSeconds(15);
 
     private readonly ISumatraClient _client;
     private readonly ISumatraWindows _windows;
@@ -27,7 +25,6 @@ public sealed class SumatraStateReader : ISumatraStateReader
     private IntPtr _reportedWindow;
     private DateTimeOffset _retryRequestsAt;
 
-    /// <summary>For tests: asks <paramref name="client"/>, looks at <paramref name="windows"/>, and goes by <paramref name="time"/>'s clock.</summary>
     internal SumatraStateReader(ISumatraClient client, ISumatraWindows windows, TimeProvider time)
     {
         _client = client;
@@ -40,50 +37,54 @@ public sealed class SumatraStateReader : ISumatraStateReader
         // Without a SumatraPDF window there's nothing to read, and checking first keeps the poll from making DDE
         // broadcast a connection request to every top-level window twice a second while SumatraPDF is closed.
         var topmost = _windows.FindWindow();
+
         if (topmost == IntPtr.Zero)
         {
             return SumatraState.None;
         }
 
-        // With several SumatraPDF windows open, the one DDE talks to: while the conversation holds, the commands go
-        // there, so that is the one to show. Before the first conversation, the topmost one, which is the one DDE
-        // would most likely connect to.
-        var window = ShownWindow(topmost);
+        // If several SumatraPDF windows are open, read the one our DDE commands go to, so the keys and dials match what
+        // they control. Before the first DDE conversation that isn't known yet, so assume the topmost window: DDE will
+        // most likely connect to that one.
+        var window = TargetWindow(topmost);
 
         // A newly started SumatraPDF has a different window, so it is asked straight away.
-        if (window != _unansweredWindow || _time.GetUtcNow() >= _retryRequestsAt)
+        if (window == _unansweredWindow && _time.GetUtcNow() < _retryRequestsAt)
         {
-            var reply = await _client.RequestAsync("[GetFileState]");
-            if (reply is not null)
-            {
-                _unansweredWindow = IntPtr.Zero;
-                return SumatraState.ParseFileState(reply);
-            }
-
-            // The window the request went to: without a conversation it may have connected to another one than
-            // expected, and remembering that one keeps it from being asked again on the next poll.
-            var asked = _client.ConnectedWindow;
-            var unanswered = asked != IntPtr.Zero ? asked : window;
-
-            // Once per window, not once a minute: on a SumatraPDF before 3.7 this is how it always is.
-            if (unanswered != _reportedWindow)
-            {
-                _reportedWindow = unanswered;
-                LogHelper.Log(TracingLevel.INFO, "SumatraPDF didn't answer [GetFileState] (before 3.7?); reading its window instead");
-            }
-
-            _unansweredWindow = unanswered;
-            _retryRequestsAt = _time.GetUtcNow() + _retryRequestsAfter;
+            return _windows.Read(TargetWindow(topmost));
         }
 
-        // The request may have connected to another window than expected; read the one it reached. An unanswered
-        // request drops the conversation, so this is not necessarily the one the next command goes to: that one
-        // reconnects, most likely to the window in front (see README).
-        return _windows.Read(ShownWindow(topmost));
+        var reply = await _client.RequestAsync("[GetFileState]");
+
+        if (reply is not null)
+        {
+            _unansweredWindow = IntPtr.Zero;
+            return SumatraState.ParseFileState(reply);
+        }
+
+        // Without an existing conversation, the request may have connected to a different window than we assumed.
+        // Remember the window that was actually asked, so the next poll doesn't ask it again.
+        var asked = _client.ConnectedWindow;
+        var unanswered = asked != IntPtr.Zero ? asked : window;
+
+        // Log this only once per window: SumatraPDF before 3.7 never answers, so it would otherwise repeat on every retry.
+        if (unanswered != _reportedWindow)
+        {
+            _reportedWindow = unanswered;
+            LogHelper.Log(TracingLevel.INFO, "SumatraPDF didn't answer [GetFileState] (before 3.7?); reading its window instead");
+        }
+
+        _unansweredWindow = unanswered;
+        _retryRequestsAt = _time.GetUtcNow() + _retryRequestsAfter;
+
+        // Read the window the request actually reached, which may not be the one we assumed. The next command may still go
+        // to a different window: the unanswered request closed the conversation, so that command has to reconnect, most
+        // likely to the window in front (see README).
+        return _windows.Read(TargetWindow(topmost));
     }
 
     /// <summary>The window DDE last talked to while it is still open, else <paramref name="topmost"/>.</summary>
-    private IntPtr ShownWindow(IntPtr topmost)
+    private IntPtr TargetWindow(IntPtr topmost)
     {
         var connected = _client.ConnectedWindow;
         return _windows.IsFrame(connected) ? connected : topmost;

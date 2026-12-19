@@ -8,7 +8,7 @@ namespace SumatraStreamDeckController;
 /// Finds SumatraPDF's frame windows, and reads the current file and page from one: the fallback for SumatraPDF before
 /// 3.7, which can't be asked over DDE.
 /// <para>
-/// The file name comes from the window title ("name.cbz - SumatraPDF"). The page comes from the page box in the
+/// The file name comes from the window title ("name.extension - SumatraPDF"). The page comes from the page box in the
 /// toolbar and the " / 30" label next to it, which SumatraPDF keeps up to date even while the toolbar is hidden,
 /// e.g. in fullscreen. This depends on SumatraPDF's window layout (checked with 3.5.2 and 3.6), not on a documented API.
 /// </para>
@@ -29,9 +29,9 @@ public static partial class SumatraWindowReader
     public static bool IsFrame(IntPtr window) => window != IntPtr.Zero && IsWindow(window) && GetClass(window) == FrameClass;
 
     /// <summary>
-    /// The SumatraPDF frame window behind <paramref name="window"/>, a DDE partner window: the window itself if it is
-    /// a frame (SumatraPDF answers DDE from its frame window, checked with 3.5.2 and 3.7), else the topmost frame of
-    /// the same process, in case a SumatraPDF version ever answers from a helper window. Zero if there is none.
+    /// Finds the SumatraPDF frame window for a DDE partner window, or zero if there is none. SumatraPDF answers DDE from
+    /// the frame itself (checked with 3.5.2 and 3.7), so this normally returns <paramref name="window"/>. If a version
+    /// ever answers from a helper window, it returns the topmost frame of the same process instead.
     /// </summary>
     public static IntPtr FrameOf(IntPtr window)
     {
@@ -57,10 +57,10 @@ public static partial class SumatraWindowReader
     }
 
     /// <summary>
-    /// Whether at least one SumatraPDF window is open and not known to be hung; cheap, no messages are sent. Only a
-    /// way to skip a DDE connect that can't succeed, not a protection against a connect that stalls: Windows calls a
-    /// window hung only once it hasn't taken its messages for about 5 seconds, so a SumatraPDF that has only just got
-    /// busy still counts as responsive, and one responsive SumatraPDF window is enough however many others are hung.
+    /// Whether at least one SumatraPDF window is open and not known to be hung; cheap, no messages are sent. This only
+    /// skips a DDE connect that can't succeed. It doesn't prevent one that stalls: Windows reports a window as hung only
+    /// after it hasn't taken its messages for about 5 seconds, one responsive SumatraPDF window is enough however many
+    /// others are hung, and other programs' windows aren't checked at all.
     /// </summary>
     public static bool AnyResponsiveWindow()
     {
@@ -86,6 +86,7 @@ public static partial class SumatraWindowReader
             }
 
             var title = GetText(frame);
+
             if (!title.EndsWith(TitleSuffix, StringComparison.Ordinal))
             {
                 // Just "SumatraPDF": no document open (e.g. the Home tab).
@@ -106,16 +107,20 @@ public static partial class SumatraWindowReader
             var page = pageBox == IntPtr.Zero ? "" : GetText(pageBox).Trim();
 
             var pageCount = 0;
+
             for (var label = FindWindowEx(toolbar, IntPtr.Zero, "Static", null);
                  label != IntPtr.Zero;
                  label = FindWindowEx(toolbar, label, "Static", null))
             {
                 var match = PageCountPattern().Match(GetText(label));
-                if (match.Success)
+
+                if (!match.Success)
                 {
-                    pageCount = int.Parse(match.Groups[1].Value);
-                    break;
+                    continue;
                 }
+
+                pageCount = int.Parse(match.Groups[1].Value);
+                break;
             }
 
             return new(fileName, page, int.TryParse(page, out var number) ? number : 0, pageCount);
@@ -133,9 +138,7 @@ public static partial class SumatraWindowReader
     private static string GetText(IntPtr window)
     {
         var buffer = new StringBuilder(512);
-        return SendMessageTimeout(window, WM_GETTEXT, buffer.Capacity, buffer, SMTO_ABORTIFHUNG, TextTimeoutMs, out _) == IntPtr.Zero
-            ? ""
-            : buffer.ToString();
+        return SendMessageTimeout(window, WM_GETTEXT, buffer.Capacity, buffer, SMTO_ABORTIFHUNG, TextTimeoutMs, out _) == IntPtr.Zero ? "" : buffer.ToString();
     }
 
     /// <summary>A window's class name; reading it sends no message, so it can't block on a hung window.</summary>

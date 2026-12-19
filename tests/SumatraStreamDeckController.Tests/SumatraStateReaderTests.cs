@@ -72,13 +72,13 @@ public class SumatraStateReaderTests
     }
 
     [Fact]
-    public async Task WindowThatDidntAnswer_IsAskedAgainOnlyAfterAMinute()
+    public async Task WindowThatDidntAnswer_IsAskedAgainOnlyAfter15Seconds()
     {
         _client.ConnectedWindow = _front;
         await _reader.ReadAsync().WithTimeout();
         _client.Requests.ShouldBe(1);
 
-        _time.Advance(TimeSpan.FromSeconds(59));
+        _time.Advance(TimeSpan.FromSeconds(14));
         (await _reader.ReadAsync().WithTimeout()).ShouldBe(_frontState);
         _client.Requests.ShouldBe(1);
 
@@ -92,7 +92,7 @@ public class SumatraStateReaderTests
     {
         _client.ConnectedWindow = _front;
         await _reader.ReadAsync().WithTimeout();
-        _time.Advance(TimeSpan.FromMinutes(1));
+        _time.Advance(TimeSpan.FromSeconds(15));
 
         _client.Reply = FileState;
         await _reader.ReadAsync().WithTimeout();
@@ -124,7 +124,7 @@ public class SumatraStateReaderTests
         (await _reader.ReadAsync().WithTimeout()).ShouldBe(_backState);
         (await _reader.ReadAsync().WithTimeout()).ShouldBe(_backState);
 
-        // Not asked again on the second read: that one reached the same window, which hadn't answered.
+        // The second read doesn't ask again, because the first request already reached this window and got no answer.
         _client.Requests.ShouldBe(1);
     }
 

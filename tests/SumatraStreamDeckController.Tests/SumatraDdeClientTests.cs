@@ -6,7 +6,7 @@ namespace SumatraStreamDeckController.Tests;
 /// The DDE client's queueing, deadline and reconnect logic, over a fake transport: no DDE, no SumatraPDF. The
 /// deadlines run on a <see cref="FakeTimeProvider"/>, so a test lets one pass with <see cref="FakeTimeProvider.Tick"/>.
 /// </summary>
-public sealed class SumatraDdeClientTests : IAsyncDisposable
+public sealed class SumatraDdeClientTests : IDisposable
 {
     private const uint StaleConversation = 0x400A;
     private static readonly IntPtr _frame = 100;
@@ -16,20 +16,18 @@ public sealed class SumatraDdeClientTests : IAsyncDisposable
     private readonly FakeTimeProvider _time = new();
     private readonly List<Gate> _gates = [];
     private readonly SumatraDdeClient _client;
-    private int _commandsExecuted;
+    private readonly SemaphoreSlim _commandExecuted = new(0);
 
     public SumatraDdeClientTests()
     {
         _windows.SetFrames(_frame);
         _dde.Partner = _frame;
 
-        // CommandExecuted is raised on the DDE thread before it takes the next item, so once a later item is done
-        // (see Drain), every event for the items before it has been raised.
-        _client = new(_dde, _windows, _time, raise => raise());
-        _client.CommandExecuted += () => Interlocked.Increment(ref _commandsExecuted);
+        _client = new(_dde, _windows, _time);
+        _client.CommandExecuted += () => _commandExecuted.Release();
     }
 
-    public async ValueTask DisposeAsync()
+    public void Dispose()
     {
         foreach (var gate in _gates)
         {
@@ -37,7 +35,6 @@ public sealed class SumatraDdeClientTests : IAsyncDisposable
         }
 
         _client.Dispose();
-        await _client.Stopped.WaitAsync(TaskTestExtensions.DefaultTimeout);
     }
 
     [Fact]
@@ -47,7 +44,7 @@ public sealed class SumatraDdeClientTests : IAsyncDisposable
         await Drain();
 
         _dde.Calls.ShouldBe(["Initialize", "Connect", "Execute [A]", "Request [Drain]"]);
-        _commandsExecuted.ShouldBe(1);
+        await CommandExecutedShouldBeRaised(times: 1);
     }
 
     [Fact]
@@ -56,7 +53,7 @@ public sealed class SumatraDdeClientTests : IAsyncDisposable
         (await _client.RequestAsync("[GetFileState]").WithTimeout()).ShouldBe("reply");
         await Drain();
 
-        _commandsExecuted.ShouldBe(0);
+        await CommandExecutedShouldBeRaised(times: 0);
     }
 
     [Fact]
@@ -74,7 +71,6 @@ public sealed class SumatraDdeClientTests : IAsyncDisposable
         await _client.ExecuteAsync("[A]").WithTimeout();
         await Drain();
         _client.Dispose();
-        await _client.Stopped.WithTimeout();
 
         _dde.Calls[^1].ShouldBe("Uninitialize");
         _dde.Threads.Count.ShouldBe(1);
@@ -97,7 +93,7 @@ public sealed class SumatraDdeClientTests : IAsyncDisposable
         await Drain();
 
         _dde.Calls.ShouldBe(["Initialize", "Connect", "Request [Drain]"]);
-        _commandsExecuted.ShouldBe(0);
+        await CommandExecutedShouldBeRaised(times: 0);
     }
 
     [Fact]
@@ -145,7 +141,7 @@ public sealed class SumatraDdeClientTests : IAsyncDisposable
         await Drain();
 
         _dde.Calls.ShouldBe(["Initialize", "Connect", "Execute [A]", "Request [Drain]"]);
-        _commandsExecuted.ShouldBe(1);
+        await CommandExecutedShouldBeRaised(times: 1);
     }
 
     [Fact]
@@ -167,10 +163,9 @@ public sealed class SumatraDdeClientTests : IAsyncDisposable
         // Nothing else is queued, so any Connect after the Disconnect could only be [A]'s retry.
         executing.Open();
         _client.Dispose();
-        await _client.Stopped.WithTimeout();
 
         _dde.Calls.ShouldBe(["Initialize", "Connect", "Execute [A]", "Disconnect", "Uninitialize"]);
-        _commandsExecuted.ShouldBe(0);
+        await CommandExecutedShouldBeRaised(times: 0);
     }
 
     [Fact]
@@ -206,7 +201,7 @@ public sealed class SumatraDdeClientTests : IAsyncDisposable
         await Drain();
 
         _dde.Calls.ShouldBe(["Initialize", "Connect", "Execute [A]", "Disconnect", "Connect", "Request [Drain]"]);
-        _commandsExecuted.ShouldBe(0);
+        await CommandExecutedShouldBeRaised(times: 0);
     }
 
     [Fact]
@@ -224,7 +219,7 @@ public sealed class SumatraDdeClientTests : IAsyncDisposable
         await Drain();
 
         _dde.Calls.ShouldBe(["Initialize", "Connect", "Execute [A]", "Disconnect", "Connect", "Execute [A]", "Request [Drain]"]);
-        _commandsExecuted.ShouldBe(1);
+        await CommandExecutedShouldBeRaised(times: 1);
     }
 
     [Fact]
@@ -236,7 +231,7 @@ public sealed class SumatraDdeClientTests : IAsyncDisposable
         await Drain();
 
         _dde.Calls.Count(call => call == "Execute [A]").ShouldBe(2);
-        _commandsExecuted.ShouldBe(0);
+        await CommandExecutedShouldBeRaised(times: 0);
     }
 
     [Theory]
@@ -250,7 +245,7 @@ public sealed class SumatraDdeClientTests : IAsyncDisposable
         await Drain();
 
         _dde.Calls.ShouldBe(["Initialize", "Connect", "Execute [A]", "Request [Drain]"]);
-        _commandsExecuted.ShouldBe(0);
+        await CommandExecutedShouldBeRaised(times: 0);
     }
 
     [Fact]
@@ -335,8 +330,7 @@ public sealed class SumatraDdeClientTests : IAsyncDisposable
     [Fact]
     public async Task WhenDdeCantBeSetUp_EveryTransactionFails()
     {
-        var client = new SumatraDdeClient(new FakeDdeTransport { InitializeError = 0x4006 }, _windows, _time,
-            raise => raise());
+        var client = new SumatraDdeClient(new FakeDdeTransport { InitializeError = 0x4006 }, _windows, _time);
         try
         {
             (await client.ExecuteAsync("[A]").WithTimeout()).ShouldBeFalse();
@@ -345,7 +339,6 @@ public sealed class SumatraDdeClientTests : IAsyncDisposable
         finally
         {
             client.Dispose();
-            await client.Stopped.WithTimeout();
         }
     }
 
@@ -355,7 +348,18 @@ public sealed class SumatraDdeClientTests : IAsyncDisposable
         _client.Dispose();
 
         (await _client.ExecuteAsync("[A]").WithTimeout()).ShouldBeFalse();
-        await _client.Stopped.WithTimeout();
+    }
+
+    [Fact]
+    public async Task Dispose_StopsWaiting_WhenTheDdeThreadIsStuck()
+    {
+        var connecting = HoldConnect();
+        _ = _client.ExecuteAsync("[A]");
+        await connecting.Entered.WithTimeout();
+
+        await Task.Run(_client.Dispose, TaskTestExtensions.CancellationToken).WithTimeout();
+
+        _dde.Calls.ShouldNotContain("Uninitialize");
     }
 
     /// <summary>Makes the next connect block until the returned gate is opened.</summary>
@@ -369,6 +373,21 @@ public sealed class SumatraDdeClientTests : IAsyncDisposable
             return true;
         };
         return gate;
+    }
+
+    /// <summary>
+    /// Checks that CommandExecuted is raised exactly <paramref name="times"/> times. Call it once the DDE thread is done
+    /// (see <see cref="Drain"/>): any event is then already queued on the thread pool, so a short wait is enough to catch
+    /// one too many.
+    /// </summary>
+    private async Task CommandExecutedShouldBeRaised(int times)
+    {
+        for (var i = 0; i < times; i++)
+        {
+            (await _commandExecuted.WaitAsync(TaskTestExtensions.DefaultTimeout, TaskTestExtensions.CancellationToken)).ShouldBeTrue();
+        }
+
+        (await _commandExecuted.WaitAsync(TimeSpan.FromMilliseconds(100), TaskTestExtensions.CancellationToken)).ShouldBeFalse();
     }
 
     /// <summary>Waits until the DDE thread has worked through everything queued so far.</summary>

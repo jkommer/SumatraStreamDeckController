@@ -4,7 +4,7 @@ using SumatraStreamDeckController.Actions;
 
 namespace SumatraStreamDeckController.Tests.Actions;
 
-public class ViewKeyActionTests
+public class LayoutKeyActionTests
 {
     private readonly FakeSdConnection _connection = new();
     private readonly FakeSumatraClient _client = new();
@@ -16,7 +16,7 @@ public class ViewKeyActionTests
     [InlineData(SumatraLayout.Book)]
     public void ImageStateFor_IsGrey_WithoutADocument(SumatraLayout layout)
     {
-        ViewKeyAction.ImageStateFor(SumatraState.None, layout).ShouldBe(ViewKeyAction.OffState);
+        LayoutKeyAction.ImageStateFor(SumatraState.None, layout).ShouldBe(LayoutKeyAction.GreyedOutImage);
     }
 
     [Theory]
@@ -25,22 +25,22 @@ public class ViewKeyActionTests
     [InlineData(SumatraLayout.Book)]
     public void ImageStateFor_IsNormal_WhenADocumentIsOpenButTheLayoutIsUnknown(SumatraLayout layout)
     {
-        ViewKeyAction.ImageStateFor(new("vol01", "1", 1, 30), layout).ShouldBe(ViewKeyAction.OnState);
+        LayoutKeyAction.ImageStateFor(new("vol01", "1", 1, 30), layout).ShouldBe(LayoutKeyAction.NormalImage);
     }
 
     [Theory]
-    [InlineData(SumatraLayout.SinglePage, SumatraLayout.SinglePage, ViewKeyAction.OnState)]
-    [InlineData(SumatraLayout.SinglePage, SumatraLayout.Facing, ViewKeyAction.OffState)]
-    [InlineData(SumatraLayout.SinglePage, SumatraLayout.Book, ViewKeyAction.OffState)]
-    [InlineData(SumatraLayout.Facing, SumatraLayout.SinglePage, ViewKeyAction.OffState)]
-    [InlineData(SumatraLayout.Facing, SumatraLayout.Facing, ViewKeyAction.OnState)]
-    [InlineData(SumatraLayout.Facing, SumatraLayout.Book, ViewKeyAction.OffState)]
-    [InlineData(SumatraLayout.Book, SumatraLayout.SinglePage, ViewKeyAction.OffState)]
-    [InlineData(SumatraLayout.Book, SumatraLayout.Facing, ViewKeyAction.OffState)]
-    [InlineData(SumatraLayout.Book, SumatraLayout.Book, ViewKeyAction.OnState)]
+    [InlineData(SumatraLayout.SinglePage, SumatraLayout.SinglePage, LayoutKeyAction.NormalImage)]
+    [InlineData(SumatraLayout.SinglePage, SumatraLayout.Facing, LayoutKeyAction.GreyedOutImage)]
+    [InlineData(SumatraLayout.SinglePage, SumatraLayout.Book, LayoutKeyAction.GreyedOutImage)]
+    [InlineData(SumatraLayout.Facing, SumatraLayout.SinglePage, LayoutKeyAction.GreyedOutImage)]
+    [InlineData(SumatraLayout.Facing, SumatraLayout.Facing, LayoutKeyAction.NormalImage)]
+    [InlineData(SumatraLayout.Facing, SumatraLayout.Book, LayoutKeyAction.GreyedOutImage)]
+    [InlineData(SumatraLayout.Book, SumatraLayout.SinglePage, LayoutKeyAction.GreyedOutImage)]
+    [InlineData(SumatraLayout.Book, SumatraLayout.Facing, LayoutKeyAction.GreyedOutImage)]
+    [InlineData(SumatraLayout.Book, SumatraLayout.Book, LayoutKeyAction.NormalImage)]
     public void ImageStateFor_IsNormal_OnlyForTheKeysLayout(SumatraLayout key, SumatraLayout active, uint expected)
     {
-        ViewKeyAction.ImageStateFor(new("vol01", "1", 1, 30, active), key).ShouldBe(expected);
+        LayoutKeyAction.ImageStateFor(new("vol01", "1", 1, 30, active), key).ShouldBe(expected);
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public class ViewKeyActionTests
         await _states.RaiseAsync(new("vol01", "2", 2, 30, SumatraLayout.Book));
         await _states.RaiseAsync(new("vol01", "2", 2, 30, SumatraLayout.Facing));
 
-        _connection.ImageStates.ShouldBe([ViewKeyAction.OffState, ViewKeyAction.OnState, ViewKeyAction.OffState]);
+        _connection.ImageStates.ShouldBe([LayoutKeyAction.GreyedOutImage, LayoutKeyAction.NormalImage, LayoutKeyAction.GreyedOutImage]);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class ViewKeyActionTests
         (await _states.RaiseAsync(state)).ShouldBe([false]);
         (await _states.RaiseAsync(state)).ShouldBe([true]);
 
-        _connection.ImageStates.ShouldBe([ViewKeyAction.OnState]);
+        _connection.ImageStates.ShouldBe([LayoutKeyAction.NormalImage]);
     }
 
     [Fact]
@@ -89,12 +89,12 @@ public class ViewKeyActionTests
         _states.Subscribers.ShouldBe(0);
     }
 
-    private TestViewKeyAction CreateAction(SumatraLayout layout) => new(_connection, TestPayloads.Initial(), _client, _states, layout);
+    private TestLayoutKeyAction CreateAction(SumatraLayout layout) => new(_connection, TestPayloads.Initial(), _client, _states, layout);
 
     /// <summary>A view key for any layout, sending <c>[CmdTest]</c>.</summary>
-    private sealed class TestViewKeyAction(ISDConnection connection, InitialPayload payload, ISumatraClient client,
+    private sealed class TestLayoutKeyAction(ISDConnection connection, InitialPayload payload, ISumatraClient client,
         ISumatraStateSource states, SumatraLayout layout)
-        : ViewKeyAction(connection, payload, client, states)
+        : LayoutKeyAction(connection, payload, client, states)
     {
         protected override string Command => "[CmdTest]";
         protected override SumatraLayout Layout => layout;

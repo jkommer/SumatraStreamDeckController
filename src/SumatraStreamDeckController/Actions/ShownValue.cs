@@ -3,12 +3,12 @@ using BarRaider.SdTools;
 namespace SumatraStreamDeckController.Actions;
 
 /// <summary>
-/// What a key or dial shows (an image state, the touch strip's values), so that an unchanged value isn't sent to
-/// Stream Deck again on every state change, while one that failed to send is sent again when it is next offered.
+/// Tracks what a key or dial is showing (an image state, or the touch strip's values), so an unchanged value isn't
+/// sent to Stream Deck again on every state change.
 /// <para>
-/// The poller only offers a state again after a failure (see <see cref="ISumatraStateSource.Subscribe"/>), so a failure
-/// has to be reported to it: <see cref="ShowAsync"/> returns false then, also to callers that skipped sending because
-/// the same value was already on its way.
+/// If sending fails, <see cref="ShowAsync"/> returns false, which makes the poller offer the state again (see
+/// <see cref="ISumatraStateSource.Subscribe"/>). Callers that skipped sending because the same value was already on
+/// its way get false too.
 /// </para>
 /// </summary>
 /// <param name="send">Sends a value to Stream Deck.</param>
@@ -18,10 +18,10 @@ internal sealed class ShownValue<T>(Func<T, Task> send, string description) wher
     private readonly Lock _lock = new();
     private T? _value;
 
-    /// <summary>Sending <see cref="_value"/>, or sent: true once it is shown; null when nothing is shown or the last send failed.</summary>
+    /// <summary>The send of <see cref="_value"/>, running or finished. Null if nothing has been sent or the last send failed.</summary>
     private Task<bool>? _sent;
 
-    /// <summary>1 while sending keeps failing, since the first failure after a success (or since the start).</summary>
+    /// <summary>1 from the first failed send until one succeeds, otherwise 0.</summary>
     private int _failing;
 
     /// <summary>Shows <paramref name="value"/> unless it is already shown or being sent. Returns false if sending it failed; never throws.</summary>
