@@ -1,4 +1,4 @@
-namespace SumatraStreamDeckController;
+namespace SumatraStreamDeckController.State;
 
 /// <summary>Where a key or dial gets SumatraPDF's state from</summary>
 public interface ISumatraStateSource

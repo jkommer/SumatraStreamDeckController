@@ -1,7 +1,8 @@
 using System.Globalization;
 using Shouldly;
+using SumatraStreamDeckController.State;
 
-namespace SumatraStreamDeckController.Tests;
+namespace SumatraStreamDeckController.Tests.State;
 
 public class SumatraStateTests
 {

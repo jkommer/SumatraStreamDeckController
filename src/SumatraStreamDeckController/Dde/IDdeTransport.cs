@@ -1,4 +1,4 @@
-namespace SumatraStreamDeckController;
+namespace SumatraStreamDeckController.Dde;
 
 /// <summary>
 /// The DDE operations <see cref="SumatraDdeClient"/> needs. 

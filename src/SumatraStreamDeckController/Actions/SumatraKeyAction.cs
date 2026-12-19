@@ -1,5 +1,6 @@
 using BarRaider.SdTools;
 using Newtonsoft.Json.Linq;
+using SumatraStreamDeckController.Dde;
 
 namespace SumatraStreamDeckController.Actions;
 

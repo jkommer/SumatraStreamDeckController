@@ -1,4 +1,6 @@
-namespace SumatraStreamDeckController.Tests;
+using SumatraStreamDeckController.State;
+
+namespace SumatraStreamDeckController.Tests.State;
 
 /// <summary>
 /// An <see cref="ISumatraStateReader"/> for poller tests. By default a read returns <see cref="State"/> at once; with

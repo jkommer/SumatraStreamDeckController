@@ -1,6 +1,9 @@
 using Newtonsoft.Json.Linq;
 using Shouldly;
 using SumatraStreamDeckController.Actions;
+using SumatraStreamDeckController.State;
+using SumatraStreamDeckController.Tests.Dde;
+using SumatraStreamDeckController.Tests.State;
 
 namespace SumatraStreamDeckController.Tests.Actions;
 

@@ -4,7 +4,7 @@ using BarRaider.SdTools.Events;
 using BarRaider.SdTools.Wrappers;
 using Newtonsoft.Json.Linq;
 
-namespace SumatraStreamDeckController.Tests;
+namespace SumatraStreamDeckController.Tests.Actions;
 
 /// <summary>
 /// An <see cref="ISDConnection"/> for action tests: records what an action shows on its key or dial. Everything else

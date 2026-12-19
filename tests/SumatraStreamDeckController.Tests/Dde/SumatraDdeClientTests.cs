@@ -1,6 +1,8 @@
 using Shouldly;
+using SumatraStreamDeckController.Dde;
+using SumatraStreamDeckController.Tests.State;
 
-namespace SumatraStreamDeckController.Tests;
+namespace SumatraStreamDeckController.Tests.Dde;
 
 /// <summary>
 /// The DDE client's queueing, deadline and reconnect logic, over a fake transport: no DDE, no SumatraPDF. The

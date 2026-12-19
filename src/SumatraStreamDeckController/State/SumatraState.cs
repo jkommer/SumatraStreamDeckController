@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace SumatraStreamDeckController;
+namespace SumatraStreamDeckController.State;
 
 /// <summary>SumatraPDF's page layout. Continuous and non-continuous versions count as the same layout.</summary>
 public enum SumatraLayout

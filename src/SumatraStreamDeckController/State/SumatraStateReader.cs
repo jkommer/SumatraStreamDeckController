@@ -1,6 +1,7 @@
 using BarRaider.SdTools;
+using SumatraStreamDeckController.Dde;
 
-namespace SumatraStreamDeckController;
+namespace SumatraStreamDeckController.State;
 
 /// <summary>
 /// Reads SumatraPDF's state: asked over DDE on 3.7+, otherwise read from its window. Called by one poll at a time.

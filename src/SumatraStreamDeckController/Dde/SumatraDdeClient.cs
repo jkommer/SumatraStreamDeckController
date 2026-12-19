@@ -1,7 +1,8 @@
 using System.Collections.Concurrent;
 using BarRaider.SdTools;
+using SumatraStreamDeckController.State;
 
-namespace SumatraStreamDeckController;
+namespace SumatraStreamDeckController.Dde;
 
 /// <summary>
 /// Talks to a running SumatraPDF over DDE: sends commands such as <c>[CmdGoToNextPage]</c>, and requests such as

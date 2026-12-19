@@ -1,4 +1,4 @@
-namespace SumatraStreamDeckController;
+namespace SumatraStreamDeckController.Dde;
 
 /// <summary>The DDEML errors <see cref="SumatraDdeClient"/> tells apart.</summary>
 internal static class DdeError

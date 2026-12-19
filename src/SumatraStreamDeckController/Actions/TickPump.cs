@@ -1,6 +1,7 @@
 using BarRaider.SdTools;
+using SumatraStreamDeckController.Dde;
 
-namespace SumatraStreamDeckController;
+namespace SumatraStreamDeckController.Actions;
 
 /// <summary>
 /// Turns dial ticks into one-step SumatraPDF commands, one at a time.

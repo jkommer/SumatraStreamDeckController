@@ -1,6 +1,8 @@
 using Shouldly;
+using SumatraStreamDeckController.Actions;
+using SumatraStreamDeckController.Tests.Dde;
 
-namespace SumatraStreamDeckController.Tests;
+namespace SumatraStreamDeckController.Tests.Actions;
 
 public class TickPumpTests
 {

@@ -1,4 +1,6 @@
-namespace SumatraStreamDeckController;
+using SumatraStreamDeckController.Dde;
+
+namespace SumatraStreamDeckController.State;
 
 /// <summary>
 /// What <see cref="SumatraDdeClient"/> and <see cref="SumatraStateReader"/> need to know about SumatraPDF's windows.

@@ -1,4 +1,6 @@
-namespace SumatraStreamDeckController.Tests;
+using SumatraStreamDeckController.State;
+
+namespace SumatraStreamDeckController.Tests.State;
 
 /// <summary>
 /// An <see cref="ISumatraWindows"/> for tests: SumatraPDF frame windows are made-up handles. Thread-safe, since the DDE

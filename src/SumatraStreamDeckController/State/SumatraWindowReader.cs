@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace SumatraStreamDeckController;
+namespace SumatraStreamDeckController.State;
 
 /// <summary>
 /// Finds SumatraPDF's frame windows, and reads the current file and page from one: the fallback for SumatraPDF before

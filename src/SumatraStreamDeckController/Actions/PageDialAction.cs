@@ -2,6 +2,8 @@ using System.Globalization;
 using BarRaider.SdTools;
 using BarRaider.SdTools.Payloads;
 using Newtonsoft.Json.Linq;
+using SumatraStreamDeckController.Dde;
+using SumatraStreamDeckController.State;
 
 namespace SumatraStreamDeckController.Actions;
 

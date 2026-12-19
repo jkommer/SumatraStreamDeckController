@@ -1,6 +1,7 @@
 using BarRaider.SdTools;
+using SumatraStreamDeckController.Dde;
 
-namespace SumatraStreamDeckController;
+namespace SumatraStreamDeckController.State;
 
 /// <summary>
 /// Keeps every key and dial that shows SumatraPDF's state up to date from one shared poll, so several of them on the

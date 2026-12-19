@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 using BarRaider.SdTools;
-using SumatraStreamDeckController;
+using SumatraStreamDeckController.Dde;
 
 [assembly: InternalsVisibleTo("SumatraStreamDeckController.Tests")]
 

@@ -1,4 +1,4 @@
-namespace SumatraStreamDeckController;
+namespace SumatraStreamDeckController.State;
 
 /// <summary>The SumatraPDF windows on the desktop.</summary>
 internal sealed class DesktopSumatraWindows : ISumatraWindows

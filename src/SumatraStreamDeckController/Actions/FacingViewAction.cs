@@ -1,4 +1,5 @@
 using BarRaider.SdTools;
+using SumatraStreamDeckController.State;
 
 namespace SumatraStreamDeckController.Actions;
 

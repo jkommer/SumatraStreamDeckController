@@ -1,4 +1,6 @@
-namespace SumatraStreamDeckController.Tests;
+using SumatraStreamDeckController.Dde;
+
+namespace SumatraStreamDeckController.Tests.Dde;
 
 /// <summary>
 /// An <see cref="ISumatraClient"/> for tests: records the commands sent. By default every command is accepted at once,

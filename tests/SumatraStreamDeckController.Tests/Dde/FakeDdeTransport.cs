@@ -1,4 +1,6 @@
-namespace SumatraStreamDeckController.Tests;
+using SumatraStreamDeckController.Dde;
+
+namespace SumatraStreamDeckController.Tests.Dde;
 
 /// <summary>
 /// An <see cref="IDdeTransport"/> for <see cref="SumatraDdeClient"/> tests: records what the client does, and answers

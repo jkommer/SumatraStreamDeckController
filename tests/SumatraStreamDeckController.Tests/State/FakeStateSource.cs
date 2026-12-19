@@ -1,4 +1,6 @@
-namespace SumatraStreamDeckController.Tests;
+using SumatraStreamDeckController.State;
+
+namespace SumatraStreamDeckController.Tests.State;
 
 /// <summary>An <see cref="ISumatraStateSource"/> for action tests: the test hands the subscribers each state.</summary>
 internal sealed class FakeStateSource : ISumatraStateSource

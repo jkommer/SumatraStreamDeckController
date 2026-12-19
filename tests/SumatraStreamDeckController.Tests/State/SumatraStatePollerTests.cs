@@ -1,6 +1,8 @@
 using Shouldly;
+using SumatraStreamDeckController.State;
+using SumatraStreamDeckController.Tests.Dde;
 
-namespace SumatraStreamDeckController.Tests;
+namespace SumatraStreamDeckController.Tests.State;
 
 public class SumatraStatePollerTests
 {

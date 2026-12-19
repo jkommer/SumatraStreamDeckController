@@ -1,6 +1,7 @@
 using BarRaider.SdTools;
+using SumatraStreamDeckController.Dde;
 
-namespace SumatraStreamDeckController;
+namespace SumatraStreamDeckController.Actions;
 
 public static class ConnectionExtensions
 {

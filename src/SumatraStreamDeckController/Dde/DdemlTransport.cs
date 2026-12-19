@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace SumatraStreamDeckController;
+namespace SumatraStreamDeckController.Dde;
 
 /// <summary>DDE through Windows' DDEML, as a client only.</summary>
 internal sealed class DdemlTransport : IDdeTransport

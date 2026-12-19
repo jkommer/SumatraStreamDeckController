@@ -1,6 +1,8 @@
 using Shouldly;
+using SumatraStreamDeckController.State;
+using SumatraStreamDeckController.Tests.Dde;
 
-namespace SumatraStreamDeckController.Tests;
+namespace SumatraStreamDeckController.Tests.State;
 
 /// <summary>Which SumatraPDF window the state reader asks or reads, and how often it asks one that didn't answer.</summary>
 public class SumatraStateReaderTests

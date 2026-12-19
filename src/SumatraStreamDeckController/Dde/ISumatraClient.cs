@@ -1,4 +1,4 @@
-namespace SumatraStreamDeckController;
+namespace SumatraStreamDeckController.Dde;
 
 /// <summary>
 /// What the actions and the state reader need from SumatraPDF's DDE interface. 
