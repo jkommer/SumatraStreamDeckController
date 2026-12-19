@@ -30,6 +30,7 @@ internal sealed class ShownValue<T>(Func<T, Task> send, string description) wher
     {
         Task<bool> sent;
         TaskCompletionSource<bool>? sending = null;
+
         lock (_lock)
         {
             if (_sent is not null && EqualityComparer<T>.Default.Equals(_value, value))
@@ -44,21 +45,21 @@ internal sealed class ShownValue<T>(Func<T, Task> send, string description) wher
             }
         }
 
-        if (sending is not null)
-        {
-            sending.SetResult(await SendAsync(value));
-        }
+        sending?.SetResult(await SendAsync(value));
 
         var shown = await sent;
-        if (!shown)
+
+        if (shown)
         {
-            lock (_lock)
+            return shown;
+        }
+
+        lock (_lock)
+        {
+            // Unless another value has been sent since.
+            if (_sent == sent)
             {
-                // Unless another value has been sent since.
-                if (_sent == sent)
-                {
-                    _sent = null;
-                }
+                _sent = null;
             }
         }
 

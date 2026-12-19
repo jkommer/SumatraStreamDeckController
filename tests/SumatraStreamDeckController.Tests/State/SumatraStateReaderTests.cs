@@ -9,8 +9,8 @@ public class SumatraStateReaderTests
 {
     private const string FileState = "path:C:\\Comics\\vol02.cbz\npage:7\npageCount:40";
 
-    private static readonly IntPtr _front = 100;
-    private static readonly IntPtr _back = 200;
+    private const IntPtr Front = 100;
+    private const IntPtr Back = 200;
     private static readonly SumatraState _frontState = new("front", "1", 1, 10);
     private static readonly SumatraState _backState = new("back", "2", 2, 20);
 
@@ -21,9 +21,9 @@ public class SumatraStateReaderTests
 
     public SumatraStateReaderTests()
     {
-        _windows.SetFrames(_front, _back);
-        _windows.SetState(_front, _frontState);
-        _windows.SetState(_back, _backState);
+        _windows.SetFrames(Front, Back);
+        _windows.SetState(Front, _frontState);
+        _windows.SetState(Back, _backState);
         _reader = new(_client, _windows, _time);
     }
 
@@ -32,7 +32,9 @@ public class SumatraStateReaderTests
     {
         _windows.SetFrames();
 
-        (await _reader.ReadAsync().WithTimeout()).ShouldBe(SumatraState.None);
+        (await _reader.ReadAsync()
+            .WithTimeout())
+            .ShouldBe(SumatraState.None);
 
         _client.Requests.ShouldBe(0);
         _windows.ReadWindows.ShouldBeEmpty();
@@ -43,7 +45,7 @@ public class SumatraStateReaderTests
     {
         _client.Reply = FileState;
 
-        (await _reader.ReadAsync().WithTimeout()).ShouldBe(new SumatraState("vol02", "7", 7, 40));
+        (await _reader.ReadAsync().WithTimeout()).ShouldBe(new("vol02", "7", 7, 40));
 
         _windows.ReadWindows.ShouldBeEmpty();
     }
@@ -53,13 +55,13 @@ public class SumatraStateReaderTests
     {
         (await _reader.ReadAsync().WithTimeout()).ShouldBe(_frontState);
 
-        _windows.ReadWindows.ShouldBe([_front]);
+        _windows.ReadWindows.ShouldBe([Front]);
     }
 
     [Fact]
     public async Task ReadsTheConnectedWindow_RatherThanTheTopmostOne()
     {
-        _client.ConnectedWindow = _back;
+        _client.ConnectedWindow = Back;
 
         (await _reader.ReadAsync().WithTimeout()).ShouldBe(_backState);
     }
@@ -67,8 +69,8 @@ public class SumatraStateReaderTests
     [Fact]
     public async Task ReadsTheTopmostWindow_OnceTheConnectedOneIsClosed()
     {
-        _client.ConnectedWindow = _back;
-        _windows.SetFrames(_front);
+        _client.ConnectedWindow = Back;
+        _windows.SetFrames(Front);
 
         (await _reader.ReadAsync().WithTimeout()).ShouldBe(_frontState);
     }
@@ -76,7 +78,7 @@ public class SumatraStateReaderTests
     [Fact]
     public async Task WindowThatDidntAnswer_IsAskedAgainOnlyAfter15Seconds()
     {
-        _client.ConnectedWindow = _front;
+        _client.ConnectedWindow = Front;
         await _reader.ReadAsync().WithTimeout();
         _client.Requests.ShouldBe(1);
 
@@ -92,7 +94,7 @@ public class SumatraStateReaderTests
     [Fact]
     public async Task OnceItAnswers_IsAskedOnEveryRead()
     {
-        _client.ConnectedWindow = _front;
+        _client.ConnectedWindow = Front;
         await _reader.ReadAsync().WithTimeout();
         _time.Advance(TimeSpan.FromSeconds(15));
 
@@ -106,11 +108,11 @@ public class SumatraStateReaderTests
     [Fact]
     public async Task NewlyOpenedWindow_IsAskedStraightAway()
     {
-        _client.ConnectedWindow = _front;
+        _client.ConnectedWindow = Front;
         await _reader.ReadAsync().WithTimeout();
 
         // SumatraPDF restarted: the old window is gone and a new one is open.
-        IntPtr restarted = 300;
+        const IntPtr restarted = 300;
         _windows.SetFrames(restarted);
         await _reader.ReadAsync().WithTimeout();
 
@@ -121,7 +123,7 @@ public class SumatraStateReaderTests
     public async Task RecordsTheWindowTheRequestReached_NotTheOneExpected()
     {
         // No conversation yet, so the topmost window is expected, but the request connects to the other one.
-        _client.OnRequest = () => _client.ConnectedWindow = _back;
+        _client.OnRequest = () => _client.ConnectedWindow = Back;
 
         (await _reader.ReadAsync().WithTimeout()).ShouldBe(_backState);
         (await _reader.ReadAsync().WithTimeout()).ShouldBe(_backState);
@@ -137,6 +139,6 @@ public class SumatraStateReaderTests
         await _reader.ReadAsync().WithTimeout();
 
         _client.Requests.ShouldBe(1);
-        _windows.ReadWindows.ShouldBe([_front, _front]);
+        _windows.ReadWindows.ShouldBe([Front, Front]);
     }
 }

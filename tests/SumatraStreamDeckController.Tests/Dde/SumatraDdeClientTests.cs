@@ -11,7 +11,7 @@ namespace SumatraStreamDeckController.Tests.Dde;
 public sealed class SumatraDdeClientTests : IDisposable
 {
     private const uint StaleConversation = 0x400A;
-    private static readonly IntPtr _frame = 100;
+    private const IntPtr Frame = 100;
 
     private readonly FakeDdeTransport _dde = new();
     private readonly FakeSumatraWindows _windows = new();
@@ -22,8 +22,8 @@ public sealed class SumatraDdeClientTests : IDisposable
 
     public SumatraDdeClientTests()
     {
-        _windows.SetFrames(_frame);
-        _dde.Partner = _frame;
+        _windows.SetFrames(Frame);
+        _dde.Partner = Frame;
 
         _client = new(_dde, _windows, _time);
         _client.CommandExecuted += () => _commandExecuted.Release();
@@ -174,6 +174,7 @@ public sealed class SumatraDdeClientTests : IDisposable
     public async Task DeadlinePassingDuringTheReconnect_GivesUpWithoutRetrying()
     {
         var firstTry = true;
+
         _dde.OnExecute = _ =>
         {
             var stale = firstTry;
@@ -184,6 +185,7 @@ public sealed class SumatraDdeClientTests : IDisposable
         var reconnecting = new Gate();
         _gates.Add(reconnecting);
         var connects = 0;
+
         _dde.OnConnect = () =>
         {
             if (++connects == 2)
@@ -197,6 +199,7 @@ public sealed class SumatraDdeClientTests : IDisposable
         var pressed = _client.ExecuteAsync("[A]");
         await reconnecting.Entered.WithTimeout();
         _time.Tick();
+
         (await pressed.WithTimeout()).ShouldBeFalse();
 
         reconnecting.Open();
@@ -210,6 +213,7 @@ public sealed class SumatraDdeClientTests : IDisposable
     public async Task StaleConversation_IsReopenedOnce_AndTheCommandRetried()
     {
         var firstTry = true;
+
         _dde.OnExecute = _ =>
         {
             var stale = firstTry;
@@ -274,7 +278,7 @@ public sealed class SumatraDdeClientTests : IDisposable
     [Fact]
     public async Task WhileEverySumatraPdfWindowIsHung_DoesNotConnect()
     {
-        _windows.SetHung(_frame);
+        _windows.SetHung(Frame);
 
         (await _client.ExecuteAsync("[A]").WithTimeout()).ShouldBeFalse();
 
@@ -297,12 +301,12 @@ public sealed class SumatraDdeClientTests : IDisposable
     public async Task ConnectedWindow_IsTheFrameOfTheConversationsPartner()
     {
         IntPtr helper = 7;
-        _windows.SetHelper(helper, _frame);
+        _windows.SetHelper(helper, Frame);
         _dde.Partner = helper;
 
         await _client.ExecuteAsync("[A]").WithTimeout();
 
-        _client.ConnectedWindow.ShouldBe(_frame);
+        _client.ConnectedWindow.ShouldBe(Frame);
     }
 
     [Fact]
@@ -313,7 +317,7 @@ public sealed class SumatraDdeClientTests : IDisposable
         await _client.RequestAsync("[GetFileState]").WithTimeout();
 
         _dde.Calls[^1].ShouldBe("Disconnect");
-        _client.ConnectedWindow.ShouldBe(_frame);
+        _client.ConnectedWindow.ShouldBe(Frame);
     }
 
     [Fact]
@@ -321,7 +325,7 @@ public sealed class SumatraDdeClientTests : IDisposable
     {
         _dde.OnRequest = _ => (null, DdeError.DataAckTimeout);
         await _client.RequestAsync("[GetFileState]").WithTimeout();
-        _client.ConnectedWindow.ShouldBe(_frame);
+        _client.ConnectedWindow.ShouldBe(Frame);
 
         _dde.Partner = IntPtr.Zero;
         await _client.ExecuteAsync("[A]").WithTimeout();
@@ -369,11 +373,13 @@ public sealed class SumatraDdeClientTests : IDisposable
     {
         var gate = new Gate();
         _gates.Add(gate);
+
         _dde.OnConnect = () =>
         {
             gate.Wait();
             return true;
         };
+
         return gate;
     }
 

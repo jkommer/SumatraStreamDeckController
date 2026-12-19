@@ -85,7 +85,7 @@ public class ZoomDialActionTests
     [InlineData("unknown", "[CmdZoomFitPage]")]
     public void PressAction_FromTheSettings_IsRunOnPressAndTap(string value, string command)
     {
-        using var action = CreateAction(new JObject { ["pressAction"] = value });
+        using var action = CreateAction(new() { ["pressAction"] = value });
 
         action.DialDown(null!);
         action.TouchPress(null!);
@@ -96,7 +96,7 @@ public class ZoomDialActionTests
     [Fact]
     public void PressActionNothing_SendsNothing_AndShowsNoAlert()
     {
-        using var action = CreateAction(new JObject { ["pressAction"] = "none" });
+        using var action = CreateAction(new() { ["pressAction"] = "none" });
 
         action.DialDown(null!);
         action.TouchPress(null!);
@@ -109,13 +109,13 @@ public class ZoomDialActionTests
     public void StepLimit_FromTheSettings_CapsAFastSpin_AndCanBeChanged()
     {
         _client.HoldCommands = true;
-        using var action = CreateAction(new JObject { ["maxSteps"] = "2" });
+        using var action = CreateAction(new() { ["maxSteps"] = "2" });
 
         action.DialRotate(TestPayloads.Rotate(10));
         CompleteAll();
         _client.Executed.Count.ShouldBe(2);
 
-        action.ReceivedSettings(TestPayloads.Settings(new JObject { ["maxSteps"] = "6" }));
+        action.ReceivedSettings(TestPayloads.Settings(new() { ["maxSteps"] = "6" }));
         action.DialRotate(TestPayloads.Rotate(-10));
         CompleteAll();
         _client.Executed.Count(c => c == ZoomDialAction.ZoomOut).ShouldBe(6);

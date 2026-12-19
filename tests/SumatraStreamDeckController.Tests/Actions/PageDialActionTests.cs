@@ -110,7 +110,7 @@ public class PageDialActionTests
 
         (await _states.RaiseAsync(new("vol01", "6", 6, 30))).ShouldBe([true]);
 
-        _connection.Feedback.Single().ShouldBe(new Dictionary<string, string>
+        _connection.Feedback.Single().ShouldBe(new()
         {
             ["title"] = "vol01",
             ["value"] = "6 / 30",
@@ -123,7 +123,9 @@ public class PageDialActionTests
     [InlineData("exactly 18 chars..", "exactly 18 chars..")]
     public void CreateFeedback_ShortensLongFileNames(string fileName, string title)
     {
-        PageDialAction.CreateFeedback(new(fileName, "1", 1, 3)).Title.ShouldBe(title);
+        PageDialAction
+            .CreateFeedback(new(fileName, "1", 1, 3)).Title
+            .ShouldBe(title);
     }
 
     [Fact]
@@ -135,13 +137,17 @@ public class PageDialActionTests
     [Fact]
     public void CreateFeedback_WithoutAPageCount_ShowsThePageOnly()
     {
-        PageDialAction.CreateFeedback(new("doc", "iv", 0, 0)).ShouldBe(("doc", "iv", "0"));
+        PageDialAction
+            .CreateFeedback(new("doc", "iv", 0, 0))
+            .ShouldBe(("doc", "iv", "0"));
     }
 
     [Fact]
     public void CreateFeedback_RoundsTheProgress()
     {
-        PageDialAction.CreateFeedback(new("doc", "1", 1, 3)).Indicator.ShouldBe("33.33");
+        PageDialAction
+            .CreateFeedback(new("doc", "1", 1, 3)).Indicator
+            .ShouldBe("33.33");
     }
 
     [Fact]
@@ -183,7 +189,7 @@ public class PageDialActionTests
     [Fact]
     public void PressAction_FromTheSettings_IsRunOnPressAndTap()
     {
-        using var action = CreateAction(new JObject { ["pressAction"] = "presentation" });
+        using var action = CreateAction(new() { ["pressAction"] = "presentation" });
 
         action.DialDown(null!);
         action.DialUp(null!);
@@ -195,7 +201,7 @@ public class PageDialActionTests
     [Fact]
     public void PressActionNothing_SendsNothing_AndShowsNoAlert()
     {
-        using var action = CreateAction(new JObject { ["pressAction"] = "none" });
+        using var action = CreateAction(new() { ["pressAction"] = "none" });
 
         action.DialDown(null!);
         action.DialUp(null!);
@@ -210,7 +216,7 @@ public class PageDialActionTests
     {
         using var action = CreateAction();
 
-        action.ReceivedSettings(TestPayloads.Settings(new JObject { ["pressAction"] = "firstpage" }));
+        action.ReceivedSettings(TestPayloads.Settings(new() { ["pressAction"] = "firstpage" }));
         action.TouchPress(null!);
 
         _client.Executed.ShouldBe(["[CmdGoToFirstPage]"]);
@@ -220,7 +226,7 @@ public class PageDialActionTests
     public void PageAndFileLimits_FromTheSettings_CapAFastSpin()
     {
         _client.HoldCommands = true;
-        using var action = CreateAction(new JObject { ["maxPages"] = "3", ["maxFiles"] = "1" });
+        using var action = CreateAction(new() { ["maxPages"] = "3", ["maxFiles"] = "1" });
 
         action.DialRotate(TestPayloads.Rotate(20));
         CompleteAll();
@@ -237,7 +243,7 @@ public class PageDialActionTests
         _client.HoldCommands = true;
         using var action = CreateAction();
 
-        action.ReceivedSettings(TestPayloads.Settings(new JObject { ["maxPages"] = "4" }));
+        action.ReceivedSettings(TestPayloads.Settings(new() { ["maxPages"] = "4" }));
         action.DialRotate(TestPayloads.Rotate(20));
         CompleteAll();
 
@@ -248,7 +254,7 @@ public class PageDialActionTests
     public void Limits_Default_ToTenPagesAndTwoFiles()
     {
         _client.HoldCommands = true;
-        using var action = CreateAction(new JObject { ["maxPages"] = "999", ["maxFiles"] = "" });
+        using var action = CreateAction(new() { ["maxPages"] = "999", ["maxFiles"] = "" });
 
         action.DialRotate(TestPayloads.Rotate(50));
         CompleteAll();

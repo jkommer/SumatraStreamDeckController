@@ -23,6 +23,7 @@ internal static class DialSettings
     public static string? PressCommand(JObject? settings, IReadOnlyDictionary<string, string> choices, string defaultCommand)
     {
         var value = Text(settings, PressActionKey);
+
         if (value == NoPressAction)
         {
             return null;
@@ -40,6 +41,5 @@ internal static class DialSettings
             ? value
             : defaultValue;
 
-    private static string? Text(JObject? settings, string key)
-        => settings?[key] is JValue { Value: not null } value ? value.ToString(CultureInfo.InvariantCulture).Trim() : null;
+    private static string? Text(JObject? settings, string key) => settings?[key] is JValue { Value: not null } value ? value.ToString(CultureInfo.InvariantCulture).Trim() : null;
 }

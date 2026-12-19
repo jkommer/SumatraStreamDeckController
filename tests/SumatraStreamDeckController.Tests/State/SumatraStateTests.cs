@@ -20,7 +20,7 @@ public class SumatraStateTests
     {
         var state = SumatraState.ParseFileState(Reply);
 
-        state.ShouldBe(new SumatraState("vol01", "3", 3, 30, SumatraLayout.Book, 150));
+        state.ShouldBe(new("vol01", "3", 3, 30, SumatraLayout.Book, 150));
     }
 
     [Fact]
@@ -28,7 +28,7 @@ public class SumatraStateTests
     {
         var state = SumatraState.ParseFileState(Reply.ReplaceLineEndings("\r\n"));
 
-        state.ShouldBe(new SumatraState("vol01", "3", 3, 30, SumatraLayout.Book, 150));
+        state.ShouldBe(new("vol01", "3", 3, 30, SumatraLayout.Book, 150));
     }
 
     [Fact]
@@ -49,7 +49,9 @@ public class SumatraStateTests
     [InlineData("garbage without colons")]
     public void ParseFileState_ReturnsNone_ForAnErrorOrWithoutAPath(string reply)
     {
-        SumatraState.ParseFileState(reply).ShouldBe(SumatraState.None);
+        SumatraState
+            .ParseFileState(reply)
+            .ShouldBe(SumatraState.None);
     }
 
     [Theory]
@@ -62,7 +64,9 @@ public class SumatraStateTests
     [InlineData("Book View", SumatraLayout.Book)]
     public void ParseFileState_ReadsTheView(string view, SumatraLayout layout)
     {
-        SumatraState.ParseFileState($"path: a.cbz\nview: {view}").Layout.ShouldBe(layout);
+        SumatraState
+            .ParseFileState($"path: a.cbz\nview: {view}").Layout
+            .ShouldBe(layout);
     }
 
     [Theory]
@@ -70,7 +74,9 @@ public class SumatraStateTests
     [InlineData("sumver: 3.7")]
     public void ParseFileState_LeavesTheLayoutUnknown_WithoutAView(string line)
     {
-        SumatraState.ParseFileState($"path: a.cbz\n{line}").Layout.ShouldBeNull();
+        SumatraState
+            .ParseFileState($"path: a.cbz\n{line}").Layout
+            .ShouldBeNull();
     }
 
     [Theory]
@@ -82,7 +88,9 @@ public class SumatraStateTests
     [InlineData("6400", 6400.0)]
     public void ParseFileState_ReadsTheZoom(string zoom, double expected)
     {
-        SumatraState.ParseFileState($"path: a.cbz\nzoom: {zoom}").Zoom.ShouldBe(expected);
+        SumatraState
+            .ParseFileState($"path: a.cbz\nzoom: {zoom}").Zoom
+            .ShouldBe(expected);
     }
 
     [Theory]
@@ -91,18 +99,23 @@ public class SumatraStateTests
     [InlineData("view: single page")]
     public void ParseFileState_LeavesTheZoomUnknown_WithoutANumber(string line)
     {
-        SumatraState.ParseFileState($"path: a.cbz\n{line}").Zoom.ShouldBeNull();
+        SumatraState
+            .ParseFileState($"path: a.cbz\n{line}").Zoom
+            .ShouldBeNull();
     }
 
     [Fact]
     public void ParseFileState_ReadsTheZoomWhateverTheCurrentCulture()
     {
         var culture = CultureInfo.CurrentCulture;
+
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
 
-            SumatraState.ParseFileState("path: a.cbz\nzoom: 12.5").Zoom.ShouldBe(12.5);
+            SumatraState
+                .ParseFileState("path: a.cbz\nzoom: 12.5").Zoom
+                .ShouldBe(12.5);
         }
         finally
         {
@@ -125,7 +138,7 @@ public class SumatraStateTests
     {
         var state = SumatraState.ParseFileState("path: a.pdf");
 
-        state.ShouldBe(new SumatraState("a", "", 0, 0));
+        state.ShouldBe(new("a", "", 0, 0));
     }
 
     [Fact]
@@ -133,6 +146,6 @@ public class SumatraStateTests
     {
         var state = SumatraState.ParseFileState("PATH: a.pdf\nPage: 2\npagecount: 4\nfuture: thing");
 
-        state.ShouldBe(new SumatraState("a", "2", 2, 4));
+        state.ShouldBe(new("a", "2", 2, 4));
     }
 }

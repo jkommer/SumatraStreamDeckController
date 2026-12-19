@@ -85,6 +85,7 @@ public class SumatraStatePollerTests
         _reader.State = _page1;
         _time.Tick();
         _time.Tick();
+
         _reader.State = _page2;
         _time.Tick();
         _time.Tick();
@@ -159,10 +160,11 @@ public class SumatraStatePollerTests
     {
         var results = new Queue<bool>([true, false, true]);
         var shown = new List<SumatraState>();
+
         using var subscription = _poller.Subscribe(state =>
         {
             shown.Add(state);
-            return Task.FromResult(results.Count > 0 ? results.Dequeue() : true);
+            return Task.FromResult(results.Count <= 0 || results.Dequeue());
         });
 
         _reader.State = _page1;
@@ -178,6 +180,7 @@ public class SumatraStatePollerTests
     {
         var failOnce = true;
         var failingShown = new List<SumatraState>();
+
         using var failing = _poller.Subscribe(state =>
         {
             failingShown.Add(state);
@@ -185,6 +188,7 @@ public class SumatraStatePollerTests
             failOnce &= result;
             return Task.FromResult(result);
         });
+
         using var other = Subscribe(out var otherShown);
 
         _reader.State = _page1;
@@ -199,6 +203,7 @@ public class SumatraStatePollerTests
     public void ASubscriberThatThrows_IsShownTheStateAgainOnTheNextPoll()
     {
         var calls = 0;
+
         using var subscription = _poller.Subscribe(state =>
         {
             calls++;
@@ -217,6 +222,7 @@ public class SumatraStatePollerTests
     {
         var showing = new TaskCompletionSource<bool>();
         var calls = 0;
+
         using var subscription = _poller.Subscribe(state =>
         {
             calls++;
@@ -238,6 +244,7 @@ public class SumatraStatePollerTests
     {
         var list = new List<SumatraState>();
         shown = list;
+
         return _poller.Subscribe(state =>
         {
             list.Add(state);

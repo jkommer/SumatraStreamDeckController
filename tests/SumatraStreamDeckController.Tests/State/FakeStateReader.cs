@@ -25,6 +25,7 @@ internal sealed class FakeStateReader : ISumatraStateReader
     public Task<SumatraState> ReadAsync()
     {
         Reads++;
+
         if (!HoldReads)
         {
             return Task.FromResult(State);
@@ -33,6 +34,7 @@ internal sealed class FakeStateReader : ISumatraStateReader
         // Not RunContinuationsAsynchronously: completing it runs the poller's continuation at once.
         var done = new TaskCompletionSource<SumatraState>();
         _running.Enqueue(done);
+
         return done.Task;
     }
 

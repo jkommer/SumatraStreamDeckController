@@ -19,15 +19,24 @@ public class DialSettingsTests
     [InlineData("none", null)]
     [InlineData("unknown", "[Default]")]
     [InlineData("", "[Default]")]
-    public void PressCommand_MapsTheChoice(string value, string? expected)
-        => DialSettings.PressCommand(new JObject { ["pressAction"] = value }, _choices, "[Default]").ShouldBe(expected);
+    public void PressCommand_MapsTheChoice(string value, string? expected) => DialSettings
+        .PressCommand(new() { ["pressAction"] = value }, _choices, "[Default]")
+        .ShouldBe(expected);
 
     [Fact]
     public void PressCommand_WithoutTheSetting_IsTheDefault()
     {
-        DialSettings.PressCommand(null, _choices, "[Default]").ShouldBe("[Default]");
-        DialSettings.PressCommand([], _choices, "[Default]").ShouldBe("[Default]");
-        DialSettings.PressCommand(new JObject { ["pressAction"] = null }, _choices, "[Default]").ShouldBe("[Default]");
+        DialSettings
+            .PressCommand(null, _choices, "[Default]")
+            .ShouldBe("[Default]");
+
+        DialSettings
+            .PressCommand([], _choices, "[Default]")
+            .ShouldBe("[Default]");
+
+        DialSettings
+            .PressCommand(new() { ["pressAction"] = null }, _choices, "[Default]")
+            .ShouldBe("[Default]");
     }
 
     [Theory]
@@ -42,16 +51,25 @@ public class DialSettingsTests
     [InlineData("abc", 10)]
     [InlineData("", 10)]
     public void Limit_IsTheNumberWhenInRange(string value, int expected)
-        => DialSettings.Limit(new JObject { ["max"] = value }, "max", defaultValue: 10, max: 50).ShouldBe(expected);
+        => DialSettings
+            .Limit(new() { ["max"] = value }, "max", defaultValue: 10, max: 50)
+            .ShouldBe(expected);
 
     [Fact]
     public void Limit_AcceptsANumberStoredAsANumber()
-        => DialSettings.Limit(new JObject { ["max"] = 7 }, "max", defaultValue: 10, max: 50).ShouldBe(7);
+        => DialSettings
+            .Limit(new() { ["max"] = 7 }, "max", defaultValue: 10, max: 50)
+            .ShouldBe(7);
 
     [Fact]
     public void Limit_WithoutTheSetting_IsTheDefault()
     {
-        DialSettings.Limit(null, "max", defaultValue: 10, max: 50).ShouldBe(10);
-        DialSettings.Limit([], "max", defaultValue: 10, max: 50).ShouldBe(10);
+        DialSettings
+            .Limit(null, "max", defaultValue: 10, max: 50)
+            .ShouldBe(10);
+
+        DialSettings
+            .Limit([], "max", defaultValue: 10, max: 50)
+            .ShouldBe(10);
     }
 }

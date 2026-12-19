@@ -18,7 +18,9 @@ public class CustomCommandActionTests
     [InlineData(" [CmdA] ", "[CmdA]")]
     public void Normalize_PutsTheCommandInBrackets_UnlessItAlreadyIs(string setting, string expected)
     {
-        CustomCommandAction.Normalize(new() { ["command"] = setting }).ShouldBe(expected);
+        CustomCommandAction
+            .Normalize(new() { ["command"] = setting })
+            .ShouldBe(expected);
     }
 
     [Theory]
@@ -26,15 +28,25 @@ public class CustomCommandActionTests
     [InlineData("   ")]
     public void Normalize_ReturnsNull_ForAnEmptySetting(string setting)
     {
-        CustomCommandAction.Normalize(new() { ["command"] = setting }).ShouldBeNull();
+        CustomCommandAction
+            .Normalize(new() { ["command"] = setting })
+            .ShouldBeNull();
     }
 
     [Fact]
     public void Normalize_ReturnsNull_WithoutTheSetting()
     {
-        CustomCommandAction.Normalize(null).ShouldBeNull();
-        CustomCommandAction.Normalize([]).ShouldBeNull();
-        CustomCommandAction.Normalize(new() { ["command"] = JValue.CreateNull() }).ShouldBeNull();
+        CustomCommandAction
+            .Normalize(null)
+            .ShouldBeNull();
+
+        CustomCommandAction
+            .Normalize([])
+            .ShouldBeNull();
+
+        CustomCommandAction
+            .Normalize(new() { ["command"] = JValue.CreateNull() })
+            .ShouldBeNull();
     }
 
     [Fact]

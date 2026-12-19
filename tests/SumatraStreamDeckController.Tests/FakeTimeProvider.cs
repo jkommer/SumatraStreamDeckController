@@ -55,6 +55,7 @@ internal sealed class FakeTimeProvider : TimeProvider
     public void Tick()
     {
         FakeTimer[] timers;
+
         lock (_lock)
         {
             timers = [.. _timers];

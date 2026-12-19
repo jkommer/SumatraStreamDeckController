@@ -20,7 +20,9 @@ public class LayoutKeyActionTests
     [InlineData(SumatraLayout.Book)]
     public void ImageStateFor_IsGrey_WithoutADocument(SumatraLayout layout)
     {
-        LayoutKeyAction.ImageStateFor(SumatraState.None, layout).ShouldBe(LayoutKeyAction.GreyedOutImage);
+        LayoutKeyAction
+            .ImageStateFor(SumatraState.None, layout)
+            .ShouldBe(LayoutKeyAction.GreyedOutImage);
     }
 
     [Theory]
@@ -29,7 +31,9 @@ public class LayoutKeyActionTests
     [InlineData(SumatraLayout.Book)]
     public void ImageStateFor_IsNormal_WhenADocumentIsOpenButTheLayoutIsUnknown(SumatraLayout layout)
     {
-        LayoutKeyAction.ImageStateFor(new("vol01", "1", 1, 30), layout).ShouldBe(LayoutKeyAction.NormalImage);
+        LayoutKeyAction
+            .ImageStateFor(new("vol01", "1", 1, 30), layout)
+            .ShouldBe(LayoutKeyAction.NormalImage);
     }
 
     [Theory]
@@ -44,7 +48,9 @@ public class LayoutKeyActionTests
     [InlineData(SumatraLayout.Book, SumatraLayout.Book, LayoutKeyAction.NormalImage)]
     public void ImageStateFor_IsNormal_OnlyForTheKeysLayout(SumatraLayout key, SumatraLayout active, uint expected)
     {
-        LayoutKeyAction.ImageStateFor(new("vol01", "1", 1, 30, active), key).ShouldBe(expected);
+        LayoutKeyAction
+            .ImageStateFor(new("vol01", "1", 1, 30, active), key)
+            .ShouldBe(expected);
     }
 
     [Fact]

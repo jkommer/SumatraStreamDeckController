@@ -39,6 +39,7 @@ internal sealed class FakeSumatraClient : ISumatraClient
     public Task<bool> ExecuteAsync(string command)
     {
         Executed.Add(command);
+
         if (!HoldCommands)
         {
             return Task.FromResult(Accept);
@@ -48,6 +49,7 @@ internal sealed class FakeSumatraClient : ISumatraClient
         // sees the caller's reaction as soon as Complete returns.
         var done = new TaskCompletionSource<bool>();
         _inFlight.Enqueue(done);
+
         return done.Task;
     }
 
