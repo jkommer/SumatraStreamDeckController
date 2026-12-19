@@ -1,0 +1,133 @@
+name: Build
+ 
+on:
+  push:
+    branches: [ "main" ]
+    # Pushing a version tag (e.g. v1.2.0) builds that version and creates a draft GitHub release for it.
+    tags: [ "v*" ]
+  pull_request:
+    branches: [ "main" ]
+ 
+permissions:
+  contents: read
+
+# A newer push to a pull request cancels the build of the older one. Builds of main and of tags always run to the end,
+# so a release is never cut off half way.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PLUGIN_ID: com.jkommer.sumatra
+  PLUGIN_DIR: src/SumatraStreamDeckController/bin/Release/com.jkommer.sumatra.sdPlugin
+  # Opts out of the usage data GitVersion 7 and later may send.
+  DO_NOT_TRACK: 1
+ 
+jobs:
+  build: 
+    runs-on: windows-latest
+    timeout-minutes: 15
+    outputs:
+      artifact: ${{ env.PLUGIN_ID }}-${{ steps.version.outputs.semVer }}
+      version: ${{ steps.version.outputs.semVer }}
+ 
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0 
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        # The SDK version comes from global.json, so local and GitHub builds use the same one.
+        global-json-file: global.json
+    # GitVersion, at the version pinned in .config/dotnet-tools.json.
+    - name: Restore .NET tools
+      run: dotnet tool restore
+
+    # On a tag build the version is the tag itself: GitVersion treats the tag ref as a branch and would calculate
+    # something like 1.2.1-tags-v1-2-0.1 for v1.2.0. Everywhere else GitVersion decides.
+    # "manifest" is the four-part version Stream Deck wants in manifest.json.
+    - name: Resolve version
+      id: version
+      run: |
+        if ($env:GITHUB_REF -like 'refs/tags/*') {
+          if ($env:GITHUB_REF_NAME -notmatch '^v(?<core>\d+\.\d+\.\d+)(?<pre>-[0-9A-Za-z.-]+)?$') {
+            Write-Error "Tag '$env:GITHUB_REF_NAME' is not a version. Use a tag like v1.2.0 or v1.2.0-beta.1."
+            exit 1
+          }
+          $semVer = $Matches.core + $Matches.pre
+          $manifest = $Matches.core + '.0'
+        } else {
+          $output = dotnet gitversion | Out-String
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "GitVersion failed (exit code $LASTEXITCODE):`n$output"
+            exit 1
+          }
+          $info = $output | ConvertFrom-Json
+          $semVer = $info.SemVer
+          $manifest = "$($info.MajorMinorPatch).$($info.VersionSourceDistance)"
+        }
+        "semVer=$semVer" >> $env:GITHUB_OUTPUT
+        "manifest=$manifest" >> $env:GITHUB_OUTPUT
+        Write-Host "Version: $semVer (manifest $manifest)"
+
+    # SelfContained puts the .NET runtime in the plugin package, so users don't need to install it. It is set here
+    # rather than in the project file: local builds stay framework-dependent, which is smaller and quicker for
+    # developers, who have .NET installed anyway. Restore needs it too, to download the runtime pack.
+    - name: Restore dependencies
+      run: dotnet restore -p:SelfContained=true
+    # Whitespace and code style, as "dotnet format" would leave them. Run "dotnet format" locally to fix a failure.
+    - name: Check formatting
+      run: dotnet format --verify-no-changes --no-restore
+    # Warnings fail the GitHub build, so the code stays at zero warnings; local builds still only warn.
+    - name: Build
+      run: dotnet build -c Release --no-restore -warnaserror -p:SelfContained=true -p:Version=${{ steps.version.outputs.semVer }}
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: lts/*
+        cache: npm
+    # The Stream Deck CLI, at the version pinned in package.json.
+    - name: Install Stream Deck CLI
+      run: npm ci
+    - name: Validate plugin
+      run: npx streamdeck validate "${{ env.PLUGIN_DIR }}" --no-update-check
+    - name: Pack plugin
+      run: npx streamdeck pack "${{ env.PLUGIN_DIR }}" --output dist --no-update-check --no-file-list --version "${{ steps.version.outputs.manifest }}"
+    
+    - name: Upload package
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.PLUGIN_ID }}-${{ steps.version.outputs.semVer }}
+        path: dist/*.streamDeckPlugin
+        if-no-files-found: error
+
+  release:
+    name: Draft release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+    - name: Download package
+      uses: actions/download-artifact@v8
+      with:
+        name: ${{ needs.build.outputs.artifact }}
+        path: dist
+
+    # Created as a draft, to be reviewed and published by hand. A version with a pre-release part (v1.2.0-beta.1) is
+    # marked as a pre-release.
+    - name: Create draft GitHub release
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        VERSION: ${{ needs.build.outputs.version }}
+      run: |
+        prerelease=""
+        case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
+        gh release create "$GITHUB_REF_NAME" dist/*.streamDeckPlugin --title "$GITHUB_REF_NAME" --draft --generate-notes --verify-tag $prerelease

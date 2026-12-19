@@ -1,0 +1,34 @@
+using BarRaider.SdTools;
+using Newtonsoft.Json.Linq;
+
+namespace SumatraStreamDeckController.Actions;
+
+/// <summary>Sends whatever SumatraPDF command is set in the key's settings, e.g. <c>CmdToggleFullscreen</c>.</summary>
+[PluginActionId("com.jkommer.sumatra.customcommand")]
+public class CustomCommandAction : SumatraKeyAction
+{
+    private const string CommandKey = "command";
+    private volatile string? _command;
+
+    public CustomCommandAction(ISDConnection connection, InitialPayload payload) : base(connection, payload)
+        => _command = Normalize(payload.Settings);
+
+    protected override string? Command => _command;
+
+    protected override void OnSettingsChanged(JObject? settings) => _command = Normalize(settings);
+
+    /// <summary>
+    /// Returns the setting as a DDE command: <c>CmdFoo</c> becomes <c>[CmdFoo]</c>, and text already in brackets
+    /// (one command or several, <c>[CmdA][CmdB]</c>) is sent as it is. Null when the setting is empty.
+    /// </summary>
+    internal static string? Normalize(JObject? settings)
+    {
+        var text = settings?[CommandKey]?.Value<string>()?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            return null;
+        }
+
+        return text.StartsWith('[') ? text : $"[{text}]";
+    }
+}

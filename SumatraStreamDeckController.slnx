@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SumatraStreamDeckController/SumatraStreamDeckController.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head lang="en">
+    <meta charset="utf-8" />
+    <script src="sdpi-components.js"></script>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <sdpi-item label="Command">
+        <sdpi-textfield setting="command" placeholder="CmdToggleFullscreen"></sdpi-textfield>
+    </sdpi-item>
+    <details>
+        <summary>Syntax and examples</summary>
+        <p>A SumatraPDF command name, as listed in SumatraPDF's documentation under "Commands". The square brackets may be left out.</p>
+        <p>Several commands run in order when each is in its own brackets.</p>
+        <p>
+            <code>CmdToggleFullscreen</code><br />
+            <code>CmdTogglePresentationMode</code><br />
+            <code>[CmdZoomFitWidthAndContinuous]</code><br />
+            <code>[CmdBookView][CmdToggleMangaMode]</code>
+        </p>
+    </details>
+</body>
+</html>

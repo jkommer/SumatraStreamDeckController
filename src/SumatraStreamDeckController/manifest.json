@@ -1,0 +1,325 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "Actions": [
+    {
+      "Icon": "Images/key/prev_page",
+      "Name": "Previous Page",
+      "States": [
+        {
+          "Image": "Images/key/prev_page",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Go to the previous page",
+      "UUID": "com.jkommer.sumatra.previouspage"
+    },
+    {
+      "Icon": "Images/key/next_page",
+      "Name": "Next Page",
+      "States": [
+        {
+          "Image": "Images/key/next_page",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Go to the next page",
+      "UUID": "com.jkommer.sumatra.nextpage"
+    },
+    {
+      "Icon": "Images/key/prev_file",
+      "Name": "Previous File",
+      "States": [
+        {
+          "Image": "Images/key/prev_file",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Open the previous file in the same folder",
+      "UUID": "com.jkommer.sumatra.previousfile"
+    },
+    {
+      "Icon": "Images/key/next_file",
+      "Name": "Next File",
+      "States": [
+        {
+          "Image": "Images/key/next_file",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Open the next file in the same folder",
+      "UUID": "com.jkommer.sumatra.nextfile"
+    },
+    {
+      "Icon": "Images/key/prev_tab",
+      "Name": "Previous Tab",
+      "States": [
+        {
+          "Image": "Images/key/prev_tab",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Switch to the previous tab",
+      "UUID": "com.jkommer.sumatra.previoustab"
+    },
+    {
+      "Icon": "Images/key/next_tab",
+      "Name": "Next Tab",
+      "States": [
+        {
+          "Image": "Images/key/next_tab",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Switch to the next tab",
+      "UUID": "com.jkommer.sumatra.nexttab"
+    },
+    {
+      "Icon": "Images/dial/page_dial",
+      "Name": "Page Dial",
+      "Tooltip": "Turn for pages, press and turn for files, press for fullscreen",
+      "Controllers": [
+        "Encoder"
+      ],
+      "Encoder": {
+        "layout": "$B1",
+        "TriggerDescription": {
+          "Rotate": "Previous / next page",
+          "Push": "Fullscreen; hold and turn for previous / next file",
+          "Touch": "Fullscreen"
+        }
+      },
+      "States": [
+        {
+          "Image": "Images/dial/page_dial"
+        }
+      ],
+      "UUID": "com.jkommer.sumatra.pagedial"
+    },
+    {
+      "Icon": "Images/key/first_page",
+      "Name": "First Page",
+      "States": [
+        {
+          "Image": "Images/key/first_page",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Go to the first page",
+      "UUID": "com.jkommer.sumatra.firstpage"
+    },
+    {
+      "Icon": "Images/key/last_page",
+      "Name": "Last Page",
+      "States": [
+        {
+          "Image": "Images/key/last_page",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Go to the last page",
+      "UUID": "com.jkommer.sumatra.lastpage"
+    },
+    {
+      "Icon": "Images/key/single_page_view",
+      "Name": "Single Page View",
+      "States": [
+        {
+          "Image": "Images/key/single_page_view_off",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        },
+        {
+          "Image": "Images/key/single_page_view",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Show one page at a time",
+      "UUID": "com.jkommer.sumatra.singlepageview",
+      "DisableAutomaticStates": true
+    },
+    {
+      "Icon": "Images/key/facing_view",
+      "Name": "Facing View",
+      "States": [
+        {
+          "Image": "Images/key/facing_view_off",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        },
+        {
+          "Image": "Images/key/facing_view",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Show two pages side by side",
+      "UUID": "com.jkommer.sumatra.facingview",
+      "DisableAutomaticStates": true
+    },
+    {
+      "Icon": "Images/key/book_view",
+      "Name": "Book View",
+      "States": [
+        {
+          "Image": "Images/key/book_view_off",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        },
+        {
+          "Image": "Images/key/book_view",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Show two pages side by side, with the cover on its own",
+      "UUID": "com.jkommer.sumatra.bookview",
+      "DisableAutomaticStates": true
+    },
+    {
+      "Icon": "Images/key/manga_mode",
+      "Name": "Manga Mode",
+      "States": [
+        {
+          "Image": "Images/key/manga_mode",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Toggle right-to-left page order in two-page views",
+      "UUID": "com.jkommer.sumatra.mangamode"
+    },
+    {
+      "Icon": "Images/key/reopen_last_closed",
+      "Name": "Reopen Last Closed",
+      "States": [
+        {
+          "Image": "Images/key/reopen_last_closed",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Reopen the last closed file",
+      "UUID": "com.jkommer.sumatra.reopenlastclosed"
+    },
+    {
+      "Icon": "Images/key/custom_command",
+      "Name": "Custom Command",
+      "States": [
+        {
+          "Image": "Images/key/custom_command",
+          "TitleAlignment": "bottom",
+          "FontSize": 12
+        }
+      ],
+      "Controllers": [
+        "Keypad"
+      ],
+      "SupportedInMultiActions": true,
+      "Tooltip": "Send any SumatraPDF command",
+      "UUID": "com.jkommer.sumatra.customcommand",
+      "PropertyInspectorPath": "PropertyInspectors/CustomCommand.html"
+    },
+    {
+      "Icon": "Images/dial/zoom_dial",
+      "Name": "Zoom Dial",
+      "Tooltip": "Turn to zoom, press to fit the page",
+      "Controllers": [
+        "Encoder"
+      ],
+      "Encoder": {
+        "layout": "$A1",
+        "TriggerDescription": {
+          "Rotate": "Zoom out / in",
+          "Push": "Fit page",
+          "Touch": "Fit page"
+        }
+      },
+      "States": [
+        {
+          "Image": "Images/dial/zoom_dial"
+        }
+      ],
+      "UUID": "com.jkommer.sumatra.zoomdial"
+    }
+  ],
+  "UUID": "com.jkommer.sumatra",
+  "Author": "jkommer",
+  "Description": "A Stream Deck plugin to control SumatraPDF",
+  "Name": "SumatraPDF",
+  "Icon": "Images/plugin/sumatra",
+  "Version": "0.1.0.0",
+  "CodePath": "com.jkommer.sumatra.exe",
+  "Category": "SumatraPDF",
+  "CategoryIcon": "Images/plugin/category",
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "SDKVersion": 3,
+  "Software": {
+    "MinimumVersion": "7.6"
+  }
+}
