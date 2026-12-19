@@ -11,13 +11,19 @@ namespace SumatraStreamDeckController.Actions;
 [PluginActionId("com.jkommer.sumatra.pagedial")]
 public class PageDialAction : EncoderBase
 {
-    private const string PressCommand = "[CmdToggleFullscreen]";
+    internal const string NextPage = "[CmdGoToNextPage]";
+    internal const string PreviousPage = "[CmdGoToPrevPage]";
+    internal const string NextFile = "[CmdOpenNextFileInFolder]";
+    internal const string PreviousFile = "[CmdOpenPrevFileInFolder]";
+    internal const string PressCommand = "[CmdToggleFullscreen]";
 
     /// <summary>Longest file name shown; the touch strip clips longer ones without any sign.</summary>
     private const int MaxTitleLength = 18;
 
+    private readonly ISumatraClient _client;
     private readonly TickPump _pages;
     private readonly TickPump _files;
+    private readonly ShownValue<(string Title, string Value, string Indicator)> _feedback;
     private readonly IDisposable _subscription;
 
     /// <summary>
@@ -26,12 +32,29 @@ public class PageDialAction : EncoderBase
     /// </summary>
     private volatile bool _turnedWhilePressed;
 
-    public PageDialAction(ISDConnection connection, InitialPayload payload) : base(connection, payload)
+    public PageDialAction(ISDConnection connection, InitialPayload payload)
+        : this(connection, payload, SumatraDdeClient.Instance, SumatraStatePoller.Instance)
     {
-        _pages = new("[CmdGoToNextPage]", "[CmdGoToPrevPage]", maxPending: 10, ShowAlertAsync);
+    }
+
+    /// <summary>
+    /// For tests: as the other constructor, but sending to <paramref name="client"/> and showing the state from
+    /// <paramref name="states"/> instead of the shared <see cref="SumatraDdeClient.Instance"/> and <see cref="SumatraStatePoller.Instance"/>.
+    /// </summary>
+    internal PageDialAction(ISDConnection connection, InitialPayload payload, ISumatraClient client, ISumatraStateSource states)
+        : base(connection, payload)
+    {
+        _client = client;
+        _pages = new(client, NextPage, PreviousPage, maxPending: 10, ShowAlertAsync);
         // Opening a file is slow and moving past several by accident is annoying, so allow little backlog.
-        _files = new("[CmdOpenNextFileInFolder]", "[CmdOpenPrevFileInFolder]", maxPending: 2, ShowAlertAsync);
-        _subscription = SumatraStatePoller.Instance.Subscribe(state => _ = ShowAsync(state));
+        _files = new(client, NextFile, PreviousFile, maxPending: 2, ShowAlertAsync);
+        _feedback = new(feedback => Connection.SetFeedbackAsync(new Dictionary<string, string>
+        {
+            ["title"] = feedback.Title,
+            ["value"] = feedback.Value,
+            ["indicator"] = feedback.Indicator,
+        }), $"{nameof(PageDialAction)}: SetFeedback");
+        _subscription = states.Subscribe(state => _feedback.ShowAsync(CreateFeedback(state)));
     }
 
     public override void DialRotate(DialRotatePayload payload)
@@ -61,28 +84,20 @@ public class PageDialAction : EncoderBase
 
     public override void TouchPress(TouchpadPressPayload payload) => _ = SendPressAsync();
 
-    private Task SendPressAsync() => Connection.SendToSumatraAsync(PressCommand, nameof(PageDialAction));
+    private Task SendPressAsync() => Connection.SendToSumatraAsync(_client, PressCommand, nameof(PageDialAction));
 
     private Task ShowAlertAsync() => Connection.TryShowAlertAsync(nameof(PageDialAction));
 
-    private async Task ShowAsync(SumatraState state)
+    /// <summary>The touch strip's title, value and progress bar (0-100) for <paramref name="state"/>.</summary>
+    internal static (string Title, string Value, string Indicator) CreateFeedback(SumatraState state)
     {
-        try
-        {
-            var open = state != SumatraState.None;
-            var progress = state.PageCount > 0 && state.PageNumber > 0 ? state.PageNumber * 100.0 / state.PageCount : 0;
+        var open = state != SumatraState.None;
+        var progress = state.PageCount > 0 && state.PageNumber > 0 ? state.PageNumber * 100.0 / state.PageCount : 0;
 
-            await Connection.SetFeedbackAsync(new Dictionary<string, string>
-            {
-                ["title"] = open ? Shorten(state.FileName) : "SumatraPDF",
-                ["value"] = !open ? "" : state.PageCount > 0 ? $"{state.Page} / {state.PageCount}" : state.Page,
-                ["indicator"] = progress.ToString("0.##", CultureInfo.InvariantCulture),
-            });
-        }
-        catch (Exception ex)
-        {
-            LogHelper.Log(TracingLevel.ERROR, $"{nameof(PageDialAction)}: SetFeedback failed: {ex}");
-        }
+        return (
+            Title: open ? Shorten(state.FileName) : "SumatraPDF",
+            Value: !open ? "" : state.PageCount > 0 ? $"{state.Page} / {state.PageCount}" : state.Page,
+            Indicator: progress.ToString("0.##", CultureInfo.InvariantCulture));
     }
 
     private static string Shorten(string text) => text.Length <= MaxTitleLength ? text : text[..(MaxTitleLength - 1)] + "…";

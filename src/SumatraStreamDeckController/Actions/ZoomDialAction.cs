@@ -13,35 +13,38 @@ public class ZoomDialAction : EncoderBase
 {
     private const string PressCommand = "[CmdZoomFitPage]";
 
+    private readonly ISumatraClient _client;
     private readonly TickPump _zoom;
+    private readonly ShownValue<string> _feedback;
     private readonly IDisposable _subscription;
 
-    public ZoomDialAction(ISDConnection connection, InitialPayload payload) : base(connection, payload)
+    public ZoomDialAction(ISDConnection connection, InitialPayload payload)
+        : this(connection, payload, SumatraDdeClient.Instance, SumatraStatePoller.Instance)
     {
+    }
+
+    /// <summary>
+    /// For tests: as the other constructor, but sending to <paramref name="client"/> and showing the state from
+    /// <paramref name="states"/> instead of the shared <see cref="SumatraDdeClient.Instance"/> and <see cref="SumatraStatePoller.Instance"/>.
+    /// </summary>
+    internal ZoomDialAction(ISDConnection connection, InitialPayload payload, ISumatraClient client, ISumatraStateSource states)
+        : base(connection, payload)
+    {
+        _client = client;
         // Each zoom step re-renders the page, so keep the backlog small.
-        _zoom = new("[CmdZoomIn]", "[CmdZoomOut]", maxPending: 4, () => Connection.TryShowAlertAsync(nameof(ZoomDialAction)));
-        _subscription = SumatraStatePoller.Instance.Subscribe(state => _ = ShowAsync(state));
+        _zoom = new(client, "[CmdZoomIn]", "[CmdZoomOut]", maxPending: 4, () => Connection.TryShowAlertAsync(nameof(ZoomDialAction)));
+        _feedback = new(zoom => Connection.SetFeedbackAsync(new Dictionary<string, string>
+        {
+            ["title"] = "Zoom",
+            ["value"] = zoom,
+        }), $"{nameof(ZoomDialAction)}: SetFeedback");
+        // Only the zoom is shown, so a turned page doesn't send the same feedback again.
+        _subscription = states.Subscribe(state => _feedback.ShowAsync(Describe(state.Zoom)));
     }
 
     public override void DialRotate(DialRotatePayload payload) => _zoom.Add(payload.Ticks);
-    public override void DialDown(DialPayload payload) => _ = Connection.SendToSumatraAsync(PressCommand, nameof(ZoomDialAction));
-    public override void TouchPress(TouchpadPressPayload payload) => _ = Connection.SendToSumatraAsync(PressCommand, nameof(ZoomDialAction));
-
-    private async Task ShowAsync(SumatraState state)
-    {
-        try
-        {
-            await Connection.SetFeedbackAsync(new Dictionary<string, string>
-            {
-                ["title"] = "Zoom",
-                ["value"] = Describe(state.Zoom),
-            });
-        }
-        catch (Exception ex)
-        {
-            LogHelper.Log(TracingLevel.ERROR, $"{nameof(ZoomDialAction)}: SetFeedback failed: {ex}");
-        }
-    }
+    public override void DialDown(DialPayload payload) => _ = Connection.SendToSumatraAsync(_client, PressCommand, nameof(ZoomDialAction));
+    public override void TouchPress(TouchpadPressPayload payload) => _ = Connection.SendToSumatraAsync(_client, PressCommand, nameof(ZoomDialAction));
 
     internal static string Describe(double? zoom) => zoom switch
     {

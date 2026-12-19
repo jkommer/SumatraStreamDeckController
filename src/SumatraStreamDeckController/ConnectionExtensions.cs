@@ -23,11 +23,11 @@ public static class ConnectionExtensions
         /// Sends a command to SumatraPDF and shows the alert if there is none to send or SumatraPDF didn't take it.
         /// Never throws: the Stream Deck library doesn't catch exceptions from event handlers.
         /// </summary>
-        public async Task SendToSumatraAsync(string? command, string action)
+        public async Task SendToSumatraAsync(ISumatraClient client, string? command, string action)
         {
             try
             {
-                if (command is null || !await SumatraDdeClient.Instance.ExecuteAsync(command))
+                if (command is null || !await client.ExecuteAsync(command))
                 {
                     await connection.TryShowAlertAsync(action);
                 }

@@ -10,11 +10,12 @@ namespace SumatraStreamDeckController;
 /// against a slow SumatraPDF can't keep it turning pages long after the dial stopped.
 /// </para>
 /// </summary>
+/// <param name="client">Where the commands go.</param>
 /// <param name="forward">Command for one clockwise step.</param>
 /// <param name="backward">Command for one anticlockwise step.</param>
 /// <param name="maxPending">Most steps that can wait in either direction.</param>
 /// <param name="onFailure">Called when a command fails; the steps still pending are dropped.</param>
-public sealed class TickPump(string forward, string backward, int maxPending, Func<Task> onFailure)
+public sealed class TickPump(ISumatraClient client, string forward, string backward, int maxPending, Func<Task> onFailure)
 {
     private readonly Lock _lock = new();
     private int _pending;
@@ -64,7 +65,7 @@ public sealed class TickPump(string forward, string backward, int maxPending, Fu
                     _pending -= step;
                 }
 
-                if (!await SumatraDdeClient.Instance.ExecuteAsync(step > 0 ? forward : backward))
+                if (!await client.ExecuteAsync(step > 0 ? forward : backward))
                 {
                     Stop();
                     await onFailure();

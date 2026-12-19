@@ -1,5 +1,8 @@
+using System.Runtime.CompilerServices;
 using BarRaider.SdTools;
 using SumatraStreamDeckController;
+
+[assembly: InternalsVisibleTo("SumatraStreamDeckController.Tests")]
 
 try
 {
@@ -8,5 +11,5 @@ try
 }
 finally
 {
-    SumatraDdeClient.Instance.Dispose();
+    SumatraDdeClient.DisposeShared();
 }

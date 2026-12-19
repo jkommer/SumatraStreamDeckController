@@ -10,7 +10,14 @@ public class CustomCommandAction : SumatraKeyAction
     private const string CommandKey = "command";
     private volatile string? _command;
 
-    public CustomCommandAction(ISDConnection connection, InitialPayload payload) : base(connection, payload)
+    public CustomCommandAction(ISDConnection connection, InitialPayload payload)
+        : this(connection, payload, SumatraDdeClient.Instance)
+    {
+    }
+
+    /// <summary>For tests: as the other constructor, but sending to <paramref name="client"/> instead of the shared <see cref="SumatraDdeClient.Instance"/>.</summary>
+    internal CustomCommandAction(ISDConnection connection, InitialPayload payload, ISumatraClient client)
+        : base(connection, payload, client)
         => _command = Normalize(payload.Settings);
 
     protected override string? Command => _command;

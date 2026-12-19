@@ -10,54 +10,41 @@ namespace SumatraStreamDeckController.Actions;
 public abstract class ViewKeyAction : SumatraKeyAction
 {
     /// <summary>The grey image (state 0 in manifest.json).</summary>
-    private const uint OffState = 0;
+    internal const uint OffState = 0;
 
     /// <summary>The normal image (state 1).</summary>
-    private const uint OnState = 1;
+    internal const uint OnState = 1;
 
+    private readonly ShownValue<uint> _shownState;
     private readonly IDisposable _subscription;
-    private readonly Lock _lock = new();
-    private uint? _shownState;
 
-    protected ViewKeyAction(ISDConnection connection, InitialPayload payload) : base(connection, payload)
-        => _subscription = SumatraStatePoller.Instance.Subscribe(OnStateChanged);
+    protected ViewKeyAction(ISDConnection connection, InitialPayload payload)
+        : this(connection, payload, SumatraDdeClient.Instance, SumatraStatePoller.Instance)
+    {
+    }
+
+    /// <summary>
+    /// For tests: as the other constructor, but sending to <paramref name="client"/> and showing the state from
+    /// <paramref name="states"/> instead of the shared <see cref="SumatraDdeClient.Instance"/> and <see cref="SumatraStatePoller.Instance"/>.
+    /// </summary>
+    private protected ViewKeyAction(ISDConnection connection, InitialPayload payload, ISumatraClient client, ISumatraStateSource states)
+        : base(connection, payload, client)
+    {
+        _shownState = new(state => Connection.SetStateAsync(state), $"{GetType().Name}: SetState");
+        _subscription = states.Subscribe(state => _shownState.ShowAsync(ImageStateFor(state, Layout)));
+    }
 
     /// <summary>The layout this key switches to.</summary>
     protected abstract SumatraLayout Layout { get; }
 
-    private void OnStateChanged(SumatraState state)
+    /// <summary>The image a key for <paramref name="layout"/> shows in <paramref name="state"/>.</summary>
+    internal static uint ImageStateFor(SumatraState state, SumatraLayout layout) => state switch
     {
-        var wanted = state switch
-        {
-            _ when state == SumatraState.None => OffState,
-            // A document is open but the layout is unknown: a SumatraPDF before 3.7.
-            { Layout: null } => OnState,
-            _ => state.Layout == Layout ? OnState : OffState,
-        };
-        lock (_lock)
-        {
-            if (_shownState == wanted)
-            {
-                return;
-            }
-
-            _shownState = wanted;
-        }
-
-        _ = SetStateAsync(wanted);
-    }
-
-    private async Task SetStateAsync(uint state)
-    {
-        try
-        {
-            await Connection.SetStateAsync(state);
-        }
-        catch (Exception ex)
-        {
-            LogHelper.Log(TracingLevel.ERROR, $"{GetType().Name}: SetState failed: {ex}");
-        }
-    }
+        _ when state == SumatraState.None => OffState,
+        // A document is open but the layout is unknown: a SumatraPDF before 3.7.
+        { Layout: null } => OnState,
+        _ => state.Layout == layout ? OnState : OffState,
+    };
 
     public override void Dispose() => _subscription.Dispose();
 }

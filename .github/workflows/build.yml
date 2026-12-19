@@ -41,7 +41,9 @@ jobs:
       with:
         # The SDK version comes from global.json, so local and GitHub builds use the same one.
         global-json-file: global.json
-    # GitVersion, at the version pinned in .config/dotnet-tools.json.
+    # GitVersion and ReportGenerator, at the versions pinned in .config/dotnet-tools.json.
+    # GitVersion has to stay last in that file: on a clean machine, restoring any tool after it fails
+    # (https://github.com/dotnet/sdk/issues/53783).
     - name: Restore .NET tools
       run: dotnet tool restore
 
@@ -83,6 +85,14 @@ jobs:
     # Warnings fail the GitHub build, so the code stays at zero warnings; local builds still only warn.
     - name: Build
       run: dotnet build -c Release --no-restore -warnaserror -p:SelfContained=true -p:Version=${{ steps.version.outputs.semVer }}
+    - name: Test
+      run: dotnet test -c Release --no-build --verbosity normal --coverage --coverage-output-format cobertura --coverage-output "${{ runner.temp }}/coverage/coverage.cobertura.xml"
+    # Shown on the run's summary page. Informational only: nothing fails on a low number.
+    - name: Coverage summary
+      run: |
+        dotnet reportgenerator "-reports:${{ runner.temp }}/coverage/coverage.cobertura.xml" "-targetdir:${{ runner.temp }}/coverage/report" -reporttypes:MarkdownSummaryGithub
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        Get-Content "${{ runner.temp }}/coverage/report/SummaryGithub.md" >> $env:GITHUB_STEP_SUMMARY
 
     - name: Setup Node.js
       uses: actions/setup-node@v7
